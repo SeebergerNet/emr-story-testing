@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EMR Story Testing (prototype)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #193377;
+      --navy-dark: #121e39;
+      --ink: #193377;
+      --muted: #565d74;
+      --accent: #7c89b8;
+      --page: #f3ede1;
+      --card: #fbf8f1;
+      --tan: #e5dac9;
+      --line: #193377;
+      --soft: #bac0cd;
+      --pass: #21543A;
+      --pass-bg: #e7efe8;
+      --fail: #8F2D2D;
+      --fail-bg: #f6e6e4;
+      --gold: #8A6A1C;
+      --gold-bg: #f3ead0;
+      --ready: #1E4E79;
+      --ready-bg: #e4eef6;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    [hidden] { display: none !important; }
+    body {
+      background: var(--page);
+      color: var(--navy);
+      font-family: Newsreader, Georgia, "Times New Roman", Arial, serif;
+      font-size: 17px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .kicker, .badge, .mono, .count, .chip, .step-dot {
+      font-family: "IBM Plex Mono", Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    h1, h2, .story-title {
+      font-family: Fraunces, Georgia, "Times New Roman", Arial, serif;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+    a { color: var(--navy); }
+    main {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 22px 20px 48px;
+    }
+    header.top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      border-bottom: 1px solid var(--navy);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    header.top .kicker { margin: 0 0 6px; color: var(--accent); }
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4.5vw, 38px);
+      line-height: 1.05;
+      color: var(--navy);
+    }
+    .lede {
+      margin: 0;
+      max-width: 22rem;
+      color: var(--muted);
+      font-size: 16px;
+    }
+    .note {
+      background: var(--card);
+      border: 1px solid var(--navy);
+      border-left-width: 4px;
+      padding: 12px 14px;
+      margin: 0 0 16px;
+    }
+    .note strong { font-family: Fraunces, Georgia, Arial, serif; font-weight: 500; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--navy);
+      padding: 14px 16px 14px;
+      margin: 0 0 14px;
+    }
+    .progress-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 12px;
+    }
+    .ring-card {
+      flex: 1 1 150px;
+      min-width: 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      padding: 8px 8px 10px;
+      margin: 0;
+      border: 1px solid var(--tan);
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      letter-spacing: normal;
+      text-transform: none;
+      white-space: normal;
+    }
+    button.ring-card { cursor: pointer; border-color: var(--tan); }
+    button.ring-card:hover { background: #1933770d; border-color: var(--fail); }
+    button.ring-card.active {
+      border-color: var(--fail);
+      background: var(--fail-bg);
+    }
+    .ring-wrap { position: relative; width: 96px; height: 96px; flex: 0 0 96px; }
+    .ring-wrap svg { width: 96px; height: 96px; transform: rotate(-90deg); }
+    .ring-wrap .track { fill: none; stroke: var(--tan); stroke-width: 7; }
+    .ring-wrap .meter {
+      fill: none;
+      stroke: var(--navy);
+      stroke-width: 7;
+      stroke-linecap: butt;
+      transition: stroke-dashoffset 0.8s ease;
+    }
+    .ring-wrap .meter.pass { stroke: var(--pass); }
+    .ring-wrap .meter.fail { stroke: var(--fail); }
+    .ring-wrap .meter.gold { stroke: var(--gold); }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Fraunces, Georgia, Arial, serif;
+      font-size: 22px;
+      line-height: 1;
+    }
+    .ring-title {
+      margin: 4px 0 0;
+      font-family: Fraunces, Georgia, Arial, serif;
+      font-size: 17px;
+      font-weight: 400;
+    }
+    .ring-sub { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.3; max-width: 11.5rem; }
+    .stories-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    .stories-head h2 { margin: 0; }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: flex-end;
+      background: var(--card);
+      border: 1px solid var(--tan);
+      padding: 12px 14px;
+      margin: 0 0 10px;
+    }
+    .filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .filter-field label, .filter-legend {
+      margin: 0;
+      font-family: "IBM Plex Mono", Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .filter-field.search { flex: 1 1 180px; }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 10px;
+    }
+    .filter-meta .meta { margin: 0; }
+    h2 { margin: 0 0 12px; font-size: 22px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font-family: "IBM Plex Mono", Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      border-radius: 0;
+      border: 1px solid var(--navy);
+      background: transparent;
+      color: var(--navy);
+      padding: 8px 12px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+    button:hover { background: #19337714; }
+    button.selected, button.primary {
+      background: var(--navy);
+      color: var(--card);
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.ring-card {
+      font: inherit;
+      font-family: Newsreader, Georgia, "Times New Roman", Arial, serif;
+      font-size: 16px;
+      letter-spacing: normal;
+      text-transform: none;
+      white-space: normal;
+      padding: 8px 8px 10px;
+      border-color: var(--tan);
+      color: inherit;
+    }
+    button.ring-card:hover { background: #1933770d; border-color: var(--fail); }
+    button.ring-card.active {
+      border-color: var(--fail);
+      background: var(--fail-bg);
+      color: inherit;
+    }
+    button.toggle.on {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--card);
+    }
+    button.linkish {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      text-decoration: underline;
+      letter-spacing: 0.04em;
+    }
+    .story-list { display: grid; gap: 10px; }
+    .story-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px 16px;
+      width: 100%;
+      text-align: left;
+      background: var(--card);
+      border: 1px solid var(--navy);
+      padding: 11px 14px;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .story-card:hover { background: #f3ede1; transform: translateY(-1px); }
+    .story-flags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin: 0 0 6px;
+    }
+    .story-card .num, #detailFlags .num { color: var(--accent); margin: 0; }
+    .story-card .story-title { margin: 0; font-size: 20px; text-transform: none; letter-spacing: -0.02em; font-family: Fraunces, Georgia, Arial, serif; }
+    .chip {
+      display: inline-block;
+      padding: 3px 8px;
+      border: 1px solid var(--accent);
+      color: var(--navy);
+      background: #eceaf3;
+      letter-spacing: 0.06em;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border: 1px solid currentColor;
+      letter-spacing: 0.06em;
+    }
+    .badge.pass { color: var(--pass); background: var(--pass-bg); }
+    .badge.fail { color: var(--fail); background: var(--fail-bg); }
+    .badge.idle { color: var(--muted); border-color: var(--soft); }
+    .badge.golive { color: var(--gold); background: var(--gold-bg); }
+    .badge.ready { color: var(--ready); background: var(--ready-bg); }
+    .badge.new { color: var(--card); background: var(--navy); border-color: var(--navy); }
+    .count { color: var(--muted); letter-spacing: 0.04em; text-transform: none; font-size: 12px; }
+    .view { animation: rise 0.28s ease; }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+    .requirements { margin: 0 0 14px; font-size: 18px; white-space: pre-wrap; }
+    .meta { margin: 0 0 14px; color: var(--muted); }
+    .paste-box {
+      border: 1px dashed var(--navy);
+      background: var(--page);
+      padding: 16px;
+      min-height: 148px;
+      cursor: pointer;
+      outline: none;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .paste-box:focus, .paste-box.dragover { background: #e5dac9; }
+    .paste-box p { margin: 0; color: var(--muted); }
+    .paste-box img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin-top: 12px;
+      border: 1px solid var(--navy);
+    }
+    .paste-box img[hidden] { display: none !important; }
+    .paste-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    input[type="file"] { display: none; }
+    .comment-label, .field-label {
+      display: block;
+      margin: 16px 0 8px;
+      font-family: Fraunces, Georgia, Arial, serif;
+      font-size: 18px;
+    }
+    .field-label:first-child { margin-top: 0; }
+    .text-input, .select-input, textarea.form-input, #failComment, #fixedNote, #storySearch {
+      display: block;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--navy);
+      background: var(--page);
+      color: var(--navy);
+      font-family: Newsreader, Georgia, "Times New Roman", Arial, serif;
+      font-size: 16px;
+      line-height: 1.45;
+      border-radius: 0;
+    }
+    textarea.form-input, #failComment, #fixedNote {
+      min-height: 96px;
+      resize: vertical;
+    }
+    .text-input:focus, .select-input:focus, textarea.form-input:focus, #failComment:focus, #fixedNote:focus, #storySearch:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .select-input { min-width: 180px; height: 40px; }
+    .comment-hint, .form-error { margin: 8px 0 0; color: var(--fail); font-size: 15px; }
+    .fail-comment, .fixed-note { margin: 6px 0 0; color: var(--navy); font-size: 16px; }
+    .fixed-box {
+      margin: 16px 0 0;
+      padding: 12px 14px;
+      border: 1px solid var(--ready);
+      background: var(--ready-bg);
+    }
+    .fixed-box p { margin: 0 0 10px; }
+    .submit-caution {
+      margin: 16px 0 10px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    .submit-caution strong {
+      font-weight: 600;
+      color: var(--navy);
+    }
+    .status { min-height: 1.4em; margin: 14px 0 0; color: var(--muted); }
+    .status.error { color: var(--fail); }
+    .status.ok { color: var(--pass); }
+    .history { display: grid; gap: 8px; }
+    .history-item {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 12px;
+      align-items: center;
+      border: 1px solid var(--tan);
+      background: var(--page);
+      padding: 10px;
+    }
+    .history-item img, .history-item .no-shot {
+      width: 96px;
+      height: 64px;
+      object-fit: cover;
+      border: 1px solid var(--soft);
+      background: var(--card);
+    }
+    .history-item .no-shot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-family: "IBM Plex Mono", Arial, sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .history-meta { margin: 0; }
+    .history-meta time, .history-meta .who { color: var(--muted); font-size: 15px; }
+    .steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+    .step-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+    .step-dot .n {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border: 1px solid var(--soft);
+    }
+    .step-dot.on { color: var(--navy); }
+    .step-dot.on .n { border-color: var(--navy); background: var(--navy); color: var(--card); }
+    .review-block {
+      background: var(--page);
+      border: 1px solid var(--tan);
+      padding: 12px 14px;
+      margin: 0 0 14px;
+    }
+    .review-block p { margin: 0 0 8px; }
+    .review-block p:last-child { margin: 0; }
+    .confirm-box {
+      border: 1px solid var(--pass);
+      background: var(--pass-bg);
+      padding: 16px;
+    }
+    .confirm-box h2 { margin-bottom: 8px; }
+    .group-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+    .similar-box {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border: 1px solid var(--tan);
+      background: var(--page);
+    }
+    .similar-box p {
+      margin: 0 0 8px;
+      font-family: Fraunces, Georgia, Arial, serif;
+      font-size: 16px;
+    }
+    .similar-box ul { margin: 0; padding: 0 0 0 1.1rem; }
+    .similar-box li { margin: 0 0 4px; }
+    .similar-box .similar-num { color: var(--accent); font-family: "IBM Plex Mono", Arial, sans-serif; font-size: 12px; letter-spacing: 0.06em; }
+    @media (max-width: 640px) {
+      main { padding: 20px 14px 48px; }
+      h1 { font-size: 30px; }
+      .history-item { grid-template-columns: 72px 1fr; }
+      .history-item img, .history-item .no-shot { width: 72px; height: 54px; }
+      .lede { max-width: none; }
+      .progress-row { flex-direction: column; }
+      .ring-card { flex: 1 1 auto; width: 100%; min-width: 0; }
+      .select-input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div>
+        <p class="kicker">Evidence MD</p>
+        <h1>EMR Story Testing</h1>
+      </div>
+      <p class="lede">Choose who you are, open any story, and record Pass or Fail. Test with fake patients only.</p>
+    </header>
+
+    <div class="note">
+      <strong>Prototype only.</strong>
+      Joe's proposed shared testing-site concept for Laura to evaluate; not the final version.
+      Dr. Fobi asked that testing be split among Zareth, Hannah, himself, and Rob's team, with Laura assigning it.
+    </div>
+
+    <section class="panel" aria-live="polite">
+      <h2>Progress</h2>
+      <div class="progress-row">
+        <div class="ring-card">
+          <div class="ring-wrap" aria-hidden="true">
+            <svg viewBox="0 0 108 108">
+              <circle class="track" cx="54" cy="54" r="44"></circle>
+              <circle class="meter" id="testedMeter" cx="54" cy="54" r="44" stroke-dasharray="276.46" stroke-dashoffset="276.46"></circle>
+            </svg>
+            <div class="ring-center" id="testedFraction">0/0</div>
+          </div>
+          <p class="ring-title">Tested</p>
+          <p class="ring-sub" id="testedLabel">Stories with at least one result</p>
+        </div>
+        <div class="ring-card">
+          <div class="ring-wrap" aria-hidden="true">
+            <svg viewBox="0 0 108 108">
+              <circle class="track" cx="54" cy="54" r="44"></circle>
+              <circle class="meter pass" id="passingMeter" cx="54" cy="54" r="44" stroke-dasharray="276.46" stroke-dashoffset="276.46"></circle>
+            </svg>
+            <div class="ring-center" id="passingFraction">0/0</div>
+          </div>
+          <p class="ring-title">Passing</p>
+          <p class="ring-sub" id="passingLabel">Latest result is Pass</p>
+        </div>
+        <button type="button" class="ring-card" id="retestRing" aria-pressed="false" aria-label="Filter stories that need retest">
+          <div class="ring-wrap" aria-hidden="true">
+            <svg viewBox="0 0 108 108">
+              <circle class="track" cx="54" cy="54" r="44"></circle>
+              <circle class="meter fail" id="retestMeter" cx="54" cy="54" r="44" stroke-dasharray="276.46" stroke-dashoffset="276.46"></circle>
+            </svg>
+            <div class="ring-center" id="retestFraction">0/0</div>
+          </div>
+          <p class="ring-title">Needs retest</p>
+          <p class="ring-sub" id="retestLabel">Latest result is Fail</p>
+        </button>
+        <div class="ring-card">
+          <div class="ring-wrap" aria-hidden="true">
+            <svg viewBox="0 0 108 108">
+              <circle class="track" cx="54" cy="54" r="44"></circle>
+              <circle class="meter gold" id="goliveMeter" cx="54" cy="54" r="44" stroke-dasharray="276.46" stroke-dashoffset="276.46"></circle>
+            </svg>
+            <div class="ring-center" id="goliveFraction">0/0</div>
+          </div>
+          <p class="ring-title">Go-live ready</p>
+          <p class="ring-sub" id="goliveLabel">Go-live stories whose latest result is Pass</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="homeView" class="view">
+      <section class="panel">
+        <h2>Tester</h2>
+        <div class="btn-row" id="testerButtons"></div>
+      </section>
+      <section>
+        <div class="stories-head">
+          <h2>Stories</h2>
+          <button type="button" id="addStoryBtn">Add a user story</button>
+        </div>
+        <div class="filter-bar" id="filterBar">
+          <div class="filter-field">
+            <label for="groupFilter">Group</label>
+            <select id="groupFilter" class="select-input">
+              <option value="">All groups</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <span class="filter-legend">Go-live</span>
+            <button type="button" id="goliveOnlyBtn" aria-pressed="false">Go-live only</button>
+          </div>
+          <div class="filter-field">
+            <span class="filter-legend">Status</span>
+            <div class="filter-chips" id="statusChips"></div>
+          </div>
+          <div class="filter-field search">
+            <label for="storySearch">Search</label>
+            <input id="storySearch" class="text-input" type="search" placeholder="Number or title" autocomplete="off">
+          </div>
+        </div>
+        <div class="filter-meta">
+          <p class="meta" id="showingNote">Showing 0 of 0</p>
+          <button type="button" class="linkish" id="clearFiltersBtn" hidden>Clear filters</button>
+        </div>
+        <div class="story-list" id="storyList"></div>
+      </section>
+    </div>
+
+    <div id="detailView" class="view" hidden>
+      <section class="panel">
+        <div class="btn-row" style="margin-bottom:14px;">
+          <button type="button" id="backBtn">Back</button>
+        </div>
+        <div class="story-flags" id="detailFlags"></div>
+        <h2 id="detailTitle">Story</h2>
+        <p class="requirements" id="detailRequirements"></p>
+        <p class="meta" id="detailTester"></p>
+        <div class="btn-row" id="resultButtons">
+          <button type="button" data-result="Pass">Pass</button>
+          <button type="button" data-result="Fail">Fail</button>
+        </div>
+        <div id="failCommentWrap" hidden>
+          <label class="comment-label" for="failComment">Why did it fail?</label>
+          <textarea id="failComment" rows="4" maxlength="2000" placeholder="A short note on what went wrong"></textarea>
+          <p class="comment-hint" id="failCommentHint" hidden>Please add a short note on why it failed.</p>
+        </div>
+        <div id="fixedBox" class="fixed-box" hidden>
+          <p>This story is still a Fail, and it has been marked ready to retest.</p>
+        </div>
+        <div id="markFixedWrap" hidden>
+          <label class="comment-label" for="fixedNote">Optional note</label>
+          <textarea id="fixedNote" rows="3" maxlength="2000" placeholder="What was fixed, if you want to leave a note"></textarea>
+          <div class="btn-row" style="margin-top:10px;">
+            <button type="button" id="markFixedBtn">Mark fixed, ready to retest</button>
+          </div>
+        </div>
+        <h2 style="margin-top:22px;">Screenshot</h2>
+        <div class="paste-box" id="pasteBox" tabindex="0" role="button" aria-label="Paste or drop a screenshot">
+          <p id="pasteHint">Click this box, then paste a screenshot (Ctrl+V or Cmd+V). You can also drop an image here or choose a file. You may submit without a screenshot.</p>
+          <img id="preview" alt="Screenshot preview" hidden>
+        </div>
+        <div class="paste-actions">
+          <button type="button" id="chooseFileBtn">Choose file</button>
+          <button type="button" id="clearImageBtn" hidden>Remove screenshot</button>
+        </div>
+        <input type="file" id="fileInput" accept="image/*">
+        <p class="submit-caution"><strong>Important note:</strong> Testing is a key place for humans to stay in the loop. If AI helped you with a result, please check it yourself before you submit.</p>
+        <div class="btn-row">
+          <button type="button" class="primary" id="submitBtn">Submit</button>
+        </div>
+      </section>
+      <section>
+        <h2>Result history</h2>
+        <div class="history" id="historyList"></div>
+      </section>
+    </div>
+
+    <div id="addView" class="view" hidden>
+      <section class="panel">
+        <div class="btn-row" style="margin-bottom:14px;">
+          <button type="button" id="addBackBtn">Back to stories</button>
+        </div>
+        <div id="addFormWrap">
+          <h2>Add a user story</h2>
+          <p class="meta" id="addTesterLine"></p>
+          <div class="steps" id="addSteps" aria-hidden="true">
+            <span class="step-dot on" data-step="1"><span class="n">1</span> Title and group</span>
+            <span class="step-dot" data-step="2"><span class="n">2</span> What to test</span>
+            <span class="step-dot" data-step="3"><span class="n">3</span> Review and submit</span>
+          </div>
+          <div id="addStep1">
+            <label class="field-label" for="newTitle">Title</label>
+            <input id="newTitle" class="text-input" type="text" maxlength="200" placeholder="A short name for the story">
+            <div id="similarBox" class="similar-box" hidden>
+              <p>Similar stories already exist - check before adding:</p>
+              <ul id="similarList"></ul>
+            </div>
+            <label class="field-label" for="newGroup">Group</label>
+            <input id="newGroup" class="text-input" type="text" maxlength="80" placeholder="For example, Scheduling">
+            <div class="group-suggestions" id="groupSuggestions"></div>
+          </div>
+          <div id="addStep2" hidden>
+            <label class="field-label" for="newSteps">Steps to test</label>
+            <textarea id="newSteps" class="form-input" rows="5" maxlength="2000" placeholder="What should the tester do?"></textarea>
+            <label class="field-label" for="newExpected">Expected result</label>
+            <textarea id="newExpected" class="form-input" rows="4" maxlength="2000" placeholder="What should happen if it works?"></textarea>
+          </div>
+          <div id="addStep3" hidden>
+            <p class="field-label">Required for go-live?</p>
+            <div class="btn-row" id="goLiveButtons" style="margin-bottom:16px;">
+              <button type="button" data-golive="Yes">Yes</button>
+              <button type="button" data-golive="No">No</button>
+            </div>
+            <div class="review-block" id="addReview"></div>
+          </div>
+          <p class="form-error" id="addError" hidden></p>
+          <div class="btn-row" style="margin-top:16px;">
+            <button type="button" id="addPrevBtn" hidden>Back</button>
+            <button type="button" class="primary" id="addNextBtn">Next</button>
+          </div>
+        </div>
+        <div id="addConfirm" class="confirm-box" hidden>
+          <h2>Story submitted</h2>
+          <p class="meta" id="addConfirmText"></p>
+          <div class="btn-row">
+            <button type="button" class="primary" id="addConfirmBackBtn">Back to stories</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p class="status" id="status" role="status"></p>
+  </main>
+  <script>
+
+    var API_URL = "https://script.google.com/macros/s/AKfycbz3l5X-SGtZMiZ1XWSGVZObYfomiVurY8G5lekXfIRFjTDK8VhtldbOseueyfHZJbeG/exec";
+
+    var TESTER_KEY = "emdStoryTesting.tester";
+    var TESTERS = ["Tester A", "Tester B", "Tester C", "Tester D", "Tester E"];
+    var RING = 2 * Math.PI * 44;
+    var STATUS_FILTERS = [
+      { id: "all", label: "All" },
+      { id: "untested", label: "Untested" },
+      { id: "passing", label: "Passing" },
+      { id: "retest", label: "Needs retest" },
+      { id: "ready", label: "Ready to retest" }
+    ];
+    var MOCK_THUMB_PASS = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABkCAIAAACO1KzYAAAA4klEQVR42u3asQ2AIBCGUdagZAY753AXZmQFWyewI7FxBmMgOfKSb4J75X8pb1ULl5wAsAALsABrCvDTbwUNMGDAgAVYgAVYgPUd+DqbggYYMGDAAizAAizAAgwYMGABFmABFmD9BLaqGvwFWIAFWIAFGDBgwAIswAIswAIMGDBgARZgARZgARZgwIABC7AAC7AACzBgwIAFWIAFWIAFGDBgwAIswAKs6cDl2BU0wIABAxZgARZgARZgwIABC7AAC7AACzBgwIAFWCGBfTZ5uhNgARZgDQDWSgEGLMACLMAa0AukxoSNFIHb/QAAAABJRU5ErkJggg==";
+    var MOCK_THUMB_FAIL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABkCAIAAACO1KzYAAAA4UlEQVR42u3asQnAIBCGUdfIEFYOlzEyV1awdYJ0ARtnCEHh5ME3wb3yv3SUUxuXnACwAAuwAGsJcH8fBQ0wYMCABViABViA9R241VtBAwwYMGABFmABFmABBgwYsAALsAALsH4CW1UN/gIswAIswAIMGDBgARZgARZgAQYMGLAAC7AAC7AACzBgwIAFWIAFWIAFGDBgwAIswAIswAIMGDBgARZgAdZy4CtnBQ0wYMCABViABViABRgwYMACLMACLMACDBgwYAFWSGCfTZ7uBFiABVgTgLVTgAELsAALsCY0ANlAAdJE4zVhAAAAAElFTkSuQmCC";
+
+    var PLACEHOLDER_STORIES = [
+      { id: 1, title: "Book a consult online", group: "Scheduling", goLiveRequired: true, status: "Active", requirements: "Story 1: placeholder - patient books a consult online. Confirm the visit appears on the provider schedule and the patient receives a booking confirmation." },
+      { id: 2, title: "Check a patient in for a visit", group: "Check-in", goLiveRequired: false, status: "Active", requirements: "Story 2: placeholder - staff checks a patient in for a visit. Confirm the appointment status updates and the patient is marked as arrived." },
+      { id: 3, title: "Chart a completed treatment", group: "Charting", goLiveRequired: false, status: "Active", requirements: "Story 3: placeholder - provider charts a completed treatment. Confirm the note saves to the chart and required fields can be completed." },
+      { id: 4, title: "Take a payment at checkout", group: "Checkout/Payments", goLiveRequired: true, status: "Active", requirements: "Story 4: placeholder - front desk takes a payment at checkout. Confirm the charge is tied to the correct patient file and the paid amount is reflected on the chart." },
+      { id: 5, title: "Issue a refund to the original payment method", group: "Payments", goLiveRequired: true, status: "Active", requirements: "Story 5: placeholder - admin issues a refund to the original payment method. Confirm the refund posts and the patient balance updates." },
+      { id: 6, title: "Reschedule an existing visit", group: "Scheduling", goLiveRequired: false, status: "Active", requirements: "Story 6: placeholder - staff reschedules an existing visit. Confirm the original time is released and the new time appears on the provider schedule." },
+      { id: 7, title: "Cancel a visit and notify the patient", group: "Scheduling", goLiveRequired: false, status: "Active", requirements: "Story 7: placeholder - staff cancels a visit. Confirm the appointment is marked canceled and a cancellation notice can be sent." },
+      { id: 8, title: "Add a treatment note addendum", group: "Charting", goLiveRequired: false, status: "Active", submittedAtMs: Date.parse("2026-12-03T09:15:00-08:00"), submittedAt: "Dec 3, 2026 9:15 AM PST", requirements: "Story 8: placeholder - provider adds an addendum to a treatment note. Confirm the addendum saves and the original note remains visible." },
+      { id: 9, title: "Apply a discount at checkout", group: "Checkout/Payments", goLiveRequired: false, status: "Active", requirements: "Story 9: placeholder - front desk applies a discount at checkout. Confirm the discount appears on the total and the remaining balance is correct." },
+      { id: 10, title: "Record a membership payment", group: "Payments", goLiveRequired: false, status: "Active", requirements: "Story 10: placeholder - staff records a membership payment. Confirm the payment is posted to the membership and the next billing date updates." }
+    ];
+
+    var mockLog = [
+      { timestamp: Date.parse("2026-12-05T17:12:00-08:00"), timestampDisplay: "Dec 5, 2026 9:12 AM PST", tester: "Tester A", story: 1, result: "Pass", screenshotUrl: "#shot-a", thumbnail: MOCK_THUMB_PASS, comment: "", rowNumber: 2 },
+      { timestamp: Date.parse("2026-12-05T17:40:00-08:00"), timestampDisplay: "Dec 5, 2026 9:40 AM PST", tester: "Tester C", story: 1, result: "Fail", screenshotUrl: "#shot-c", thumbnail: MOCK_THUMB_FAIL, comment: "The confirmation email never arrived, and the visit did not show on the provider schedule.", rowNumber: 3 },
+      { timestamp: Date.parse("2026-12-05T18:25:00-08:00"), timestampDisplay: "Dec 5, 2026 10:25 AM PST", tester: "Tester B", story: 1, result: "Fixed", screenshotUrl: "", thumbnail: "", comment: "The booking confirmation issue is fixed in the sandbox. Please retest that the visit appears on the provider schedule.", rowNumber: 4 },
+      { timestamp: Date.parse("2026-12-05T16:05:00-08:00"), timestampDisplay: "Dec 5, 2026 8:05 AM PST", tester: "Tester B", story: 2, result: "Pass", screenshotUrl: "#shot-b", thumbnail: MOCK_THUMB_PASS, comment: "", rowNumber: 5 },
+      { timestamp: Date.parse("2026-12-05T15:20:00-08:00"), timestampDisplay: "Dec 5, 2026 7:20 AM PST", tester: "Tester D", story: 3, result: "Fail", screenshotUrl: "", thumbnail: "", comment: "The note did not save to the chart.", rowNumber: 6 },
+      { timestamp: Date.parse("2026-12-05T18:01:00-08:00"), timestampDisplay: "Dec 5, 2026 10:01 AM PST", tester: "Tester E", story: 4, result: "Pass", screenshotUrl: "#shot-e", thumbnail: MOCK_THUMB_PASS, comment: "", rowNumber: 7 },
+      { timestamp: Date.parse("2026-12-05T18:10:00-08:00"), timestampDisplay: "Dec 5, 2026 10:10 AM PST", tester: "Tester A", story: 6, result: "Pass", screenshotUrl: "#shot-f", thumbnail: MOCK_THUMB_PASS, comment: "", rowNumber: 8 },
+      { timestamp: Date.parse("2026-12-05T18:18:00-08:00"), timestampDisplay: "Dec 5, 2026 10:18 AM PST", tester: "Tester C", story: 7, result: "Fail", screenshotUrl: "", thumbnail: "", comment: "The cancellation notice was not offered after the visit was marked canceled.", rowNumber: 9 },
+      { timestamp: Date.parse("2026-12-05T18:30:00-08:00"), timestampDisplay: "Dec 5, 2026 10:30 AM PST", tester: "Tester E", story: 9, result: "Pass", screenshotUrl: "#shot-g", thumbnail: MOCK_THUMB_PASS, comment: "", rowNumber: 10 }
+    ];
+
+    var state = {
+      tester: "Tester A",
+      story: null,
+      result: "Pass",
+      imageDataUrl: "",
+      busy: false,
+      home: null,
+      history: [],
+      filters: { group: "", goliveOnly: false, status: "all", search: "" },
+      addStep: 1,
+      addGoLive: ""
+    };
+
+    var testedMeter = document.getElementById("testedMeter");
+    var testedFraction = document.getElementById("testedFraction");
+    var testedLabel = document.getElementById("testedLabel");
+    var passingMeter = document.getElementById("passingMeter");
+    var passingFraction = document.getElementById("passingFraction");
+    var passingLabel = document.getElementById("passingLabel");
+    var retestMeter = document.getElementById("retestMeter");
+    var retestFraction = document.getElementById("retestFraction");
+    var retestLabel = document.getElementById("retestLabel");
+    var retestRing = document.getElementById("retestRing");
+    var goliveMeter = document.getElementById("goliveMeter");
+    var goliveFraction = document.getElementById("goliveFraction");
+    var goliveLabel = document.getElementById("goliveLabel");
+    var groupFilter = document.getElementById("groupFilter");
+    var goliveOnlyBtn = document.getElementById("goliveOnlyBtn");
+    var statusChips = document.getElementById("statusChips");
+    var storySearch = document.getElementById("storySearch");
+    var showingNote = document.getElementById("showingNote");
+    var clearFiltersBtn = document.getElementById("clearFiltersBtn");
+    var testerButtons = document.getElementById("testerButtons");
+    var storyList = document.getElementById("storyList");
+    var homeView = document.getElementById("homeView");
+    var detailView = document.getElementById("detailView");
+    var addView = document.getElementById("addView");
+    var detailFlags = document.getElementById("detailFlags");
+    var detailTitle = document.getElementById("detailTitle");
+    var detailRequirements = document.getElementById("detailRequirements");
+    var detailTester = document.getElementById("detailTester");
+    var pasteBox = document.getElementById("pasteBox");
+    var pasteHint = document.getElementById("pasteHint");
+    var preview = document.getElementById("preview");
+    var fileInput = document.getElementById("fileInput");
+    var chooseFileBtn = document.getElementById("chooseFileBtn");
+    var clearImageBtn = document.getElementById("clearImageBtn");
+    var submitBtn = document.getElementById("submitBtn");
+    var backBtn = document.getElementById("backBtn");
+    var addStoryBtn = document.getElementById("addStoryBtn");
+    var addBackBtn = document.getElementById("addBackBtn");
+    var addFormWrap = document.getElementById("addFormWrap");
+    var addConfirm = document.getElementById("addConfirm");
+    var addConfirmText = document.getElementById("addConfirmText");
+    var addConfirmBackBtn = document.getElementById("addConfirmBackBtn");
+    var addTesterLine = document.getElementById("addTesterLine");
+    var addError = document.getElementById("addError");
+    var addPrevBtn = document.getElementById("addPrevBtn");
+    var addNextBtn = document.getElementById("addNextBtn");
+    var newTitle = document.getElementById("newTitle");
+    var newGroup = document.getElementById("newGroup");
+    var newSteps = document.getElementById("newSteps");
+    var newExpected = document.getElementById("newExpected");
+    var groupSuggestions = document.getElementById("groupSuggestions");
+    var addReview = document.getElementById("addReview");
+    var statusEl = document.getElementById("status");
+    var historyList = document.getElementById("historyList");
+    var failCommentWrap = document.getElementById("failCommentWrap");
+    var failComment = document.getElementById("failComment");
+    var failCommentHint = document.getElementById("failCommentHint");
+    var markFixedWrap = document.getElementById("markFixedWrap");
+    var markFixedBtn = document.getElementById("markFixedBtn");
+    var fixedNote = document.getElementById("fixedNote");
+    var fixedBox = document.getElementById("fixedBox");
+
+    function apiRunner() {
+      var ok;
+      var err;
+      var NET_MSG = "Couldn't reach the testing log. Check your connection and try again.";
+      function succeed(value) { if (ok) { ok(value); } }
+      function failWith(message) { if (err) { err({ message: message || NET_MSG }); } }
+      function handle(promise) {
+        promise
+          .then(function(res) {
+            if (!res.ok) { throw new Error("http"); }
+            return res.text();
+          })
+          .then(function(text) {
+            var data;
+            try { data = JSON.parse(text); } catch (e) { throw new Error("json"); }
+            return data;
+          })
+          .then(function(data) {
+            if (data && typeof data === "object" && (data.ok === false || (data.error && data.ok !== true))) {
+              failWith(String(data.error || "Something went wrong. Please try again."));
+              return;
+            }
+            succeed(data);
+          }, function() { failWith(NET_MSG); });
+      }
+      function read(action, params) {
+        var url = API_URL + "?action=" + encodeURIComponent(action);
+        Object.keys(params || {}).forEach(function(k) {
+          url += "&" + encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
+        });
+        handle(fetch(url, { method: "GET", redirect: "follow" }));
+      }
+      function write(action, payload) {
+        var body = { action: action };
+        Object.keys(payload || {}).forEach(function(k) { body[k] = payload[k]; });
+        handle(fetch(API_URL, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(body)
+        }));
+      }
+      return {
+        withSuccessHandler: function(cb) { ok = cb; return this; },
+        withFailureHandler: function(cb) { err = cb; return this; },
+        getHomeData: function() { read("getHomeData"); },
+        getStoryHistory: function(storyId) { read("getStoryHistory", { storyNumber: storyId }); },
+        submit: function(payload) { write("submit", payload); },
+        markFixed: function(payload) { write("markFixed", payload); },
+        addStory: function(payload) { write("addStory", payload); }
+      };
+    }
+
+    function scriptRun() {
+      if (typeof API_URL === "string" && API_URL) {
+        return apiRunner();
+      }
+      return mockRunner();
+    }
+
+    function isNewer(row, current) {
+      if (!current) { return true; }
+      if (row.timestamp !== current.timestamp) { return row.timestamp > current.timestamp; }
+      return row.rowNumber > current.rowNumber;
+    }
+
+    function statsFor(storyId, log) {
+      var passes = 0;
+      var fails = 0;
+      var latestTest = null;
+      var latestFixed = null;
+      log.forEach(function(row) {
+        if (row.story !== storyId) { return; }
+        if (row.result === "Pass") {
+          passes += 1;
+          if (isNewer(row, latestTest)) { latestTest = row; }
+        } else if (row.result === "Fail") {
+          fails += 1;
+          if (isNewer(row, latestTest)) { latestTest = row; }
+        } else if (row.result === "Fixed") {
+          if (isNewer(row, latestFixed)) { latestFixed = row; }
+        }
+      });
+      return {
+        passes: passes,
+        fails: fails,
+        latestTest: latestTest,
+        readyToRetest: !!(latestFixed && latestTest && latestTest.result === "Fail" && isNewer(latestFixed, latestTest))
+      };
+    }
+
+    function decorate(story, log) {
+      var stats = statsFor(story.id, log);
+      return {
+        id: story.id,
+        title: story.title,
+        requirements: story.requirements,
+        group: story.group || "",
+        goLiveRequired: !!story.goLiveRequired,
+        status: story.status || "Active",
+        latestResult: stats.latestTest ? stats.latestTest.result : "",
+        latestTester: stats.latestTest ? stats.latestTest.tester : "",
+        latestTime: stats.latestTest ? stats.latestTest.timestampDisplay : "",
+        passes: stats.passes,
+        fails: stats.fails,
+        readyToRetest: stats.readyToRetest,
+        submittedBy: story.submittedBy || "",
+        submittedAt: story.submittedAt || "",
+        submittedAtMs: story.submittedAtMs || 0
+      };
+    }
+
+    function buildHomeFrom(stories, log) {
+      var cards = [];
+      var completed = 0;
+      stories.forEach(function(story) {
+        if ((story.status || "Active") !== "Active") { return; }
+        var card = decorate(story, log);
+        if (card.latestResult) { completed += 1; }
+        cards.push(card);
+      });
+      return { stories: cards, completed: completed, total: cards.length };
+    }
+
+    function historyFor(storyId) {
+      return mockLog.filter(function(row) { return row.story === storyId; })
+        .sort(function(a, b) {
+          if (a.timestamp !== b.timestamp) { return b.timestamp - a.timestamp; }
+          return b.rowNumber - a.rowNumber;
+        });
+    }
+
+    function findPlaceholder(storyId) {
+      var story = null;
+      PLACEHOLDER_STORIES.forEach(function(item) { if (item.id === Number(storyId)) { story = item; } });
+      return story;
+    }
+
+    function mockRunner() {
+      var ok;
+      var err;
+      function done(value) {
+        window.setTimeout(function() { if (ok) { ok(value); } }, 20);
+      }
+      function fail(message) {
+        window.setTimeout(function() { if (err) { err({ message: message }); } }, 20);
+      }
+      return {
+        withSuccessHandler: function(cb) { ok = cb; return this; },
+        withFailureHandler: function(cb) { err = cb; return this; },
+        getHomeData: function() { done(buildHomeFrom(PLACEHOLDER_STORIES, mockLog)); },
+        getStoryHistory: function(storyId) {
+          var story = findPlaceholder(storyId);
+          if (!story || story.status !== "Active") { fail("That story was not found."); return; }
+          done({ story: decorate(story, mockLog), rows: historyFor(story.id) });
+        },
+        submit: function(payload) {
+          var story = findPlaceholder(payload.story);
+          if (!story || story.status !== "Active") { fail("Choose a story from the list."); return; }
+          var comment = "";
+          if (payload.result === "Fail") {
+            comment = String(payload.comment || "").trim();
+            if (!comment) { fail("Please add a short note on why it failed."); return; }
+          }
+          mockLog.push({
+            timestamp: Date.now(),
+            timestampDisplay: new Date().toLocaleString("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }),
+            tester: payload.tester,
+            story: story.id,
+            result: payload.result,
+            screenshotUrl: payload.imageBase64 ? "#local" : "",
+            thumbnail: payload.imageBase64 || "",
+            comment: comment,
+            rowNumber: mockLog.length + 20
+          });
+          done({
+            ok: true,
+            screenshotUrl: payload.imageBase64 ? "#local" : "",
+            home: buildHomeFrom(PLACEHOLDER_STORIES, mockLog),
+            history: { story: decorate(story, mockLog), rows: historyFor(story.id) }
+          });
+        },
+        markFixed: function(payload) {
+          var story = findPlaceholder(payload.story);
+          if (!story || story.status !== "Active") { fail("Choose a story from the list."); return; }
+          var latest = statsFor(story.id, mockLog).latestTest;
+          if (!latest || latest.result !== "Fail") {
+            fail("A story can be marked ready to retest only after its latest result is Fail.");
+            return;
+          }
+          mockLog.push({
+            timestamp: Date.now(),
+            timestampDisplay: new Date().toLocaleString("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }),
+            tester: payload.tester,
+            story: story.id,
+            result: "Fixed",
+            screenshotUrl: "",
+            thumbnail: "",
+            comment: String(payload.comment || "").trim(),
+            rowNumber: mockLog.length + 20
+          });
+          done({
+            ok: true,
+            home: buildHomeFrom(PLACEHOLDER_STORIES, mockLog),
+            history: { story: decorate(story, mockLog), rows: historyFor(story.id) }
+          });
+        },
+        addStory: function(payload) {
+          var tester = String(payload.tester || "").trim();
+          var title = String(payload.title || "").trim();
+          var group = String(payload.group || "").trim();
+          var steps = String(payload.steps || "").trim();
+          var expected = String(payload.expected || "").trim();
+          var goLive = String(payload.goLive || "").trim();
+          if (TESTERS.indexOf(tester) === -1) { fail("Choose a tester (Tester A to Tester E) before adding a story."); return; }
+          if (!title) { fail("Please add a title."); return; }
+          if (!group) { fail("Please add a group."); return; }
+          if (!steps) { fail("Please add the steps to test."); return; }
+          if (!expected) { fail("Please add the expected result."); return; }
+          if (goLive !== "Yes" && goLive !== "No") { fail("Please choose whether this story is required for go-live."); return; }
+          var nextId = 1;
+          PLACEHOLDER_STORIES.forEach(function(item) { if (item.id >= nextId) { nextId = item.id + 1; } });
+          var now = Date.now();
+          PLACEHOLDER_STORIES.push({
+            id: nextId,
+            title: title,
+            group: group,
+            goLiveRequired: goLive === "Yes",
+            status: "Active",
+            requirements: "Steps to test:\n" + steps + "\n\nExpected result:\n" + expected,
+            submittedBy: tester,
+            submittedAtMs: now,
+            submittedAt: new Date(now).toLocaleString("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })
+          });
+          done({ ok: true, id: nextId, title: title, status: "Active", home: buildHomeFrom(PLACEHOLDER_STORIES, mockLog) });
+        }
+      };
+    }
+
+    function rememberTester() {
+      try {
+        var saved = window.localStorage.getItem(TESTER_KEY);
+        if (TESTERS.indexOf(saved) !== -1) {
+          state.tester = saved;
+        }
+      } catch (err) {}
+    }
+
+    function storeTester() {
+      try { window.localStorage.setItem(TESTER_KEY, state.tester); } catch (err) {}
+    }
+
+    function setStatus(message, kind) {
+      statusEl.textContent = message || "";
+      statusEl.className = "status" + (kind ? " " + kind : "");
+    }
+
+    function setRing(meter, fractionEl, count, total) {
+      var pct = total > 0 ? count / total : 0;
+      fractionEl.textContent = count + "/" + total;
+      meter.style.strokeDasharray = String(RING);
+      meter.style.strokeDashoffset = String(RING * (1 - pct));
+    }
+
+    function countLatest(home) {
+      var stories = (home && home.stories) || [];
+      var total = home && typeof home.total === "number" ? home.total : stories.length;
+      var tested = 0;
+      var passing = 0;
+      var retest = 0;
+      var goliveTotal = 0;
+      var goliveReady = 0;
+      stories.forEach(function(story) {
+        if (story.latestResult === "Pass") {
+          tested += 1;
+          passing += 1;
+        } else if (story.latestResult === "Fail") {
+          tested += 1;
+          retest += 1;
+        }
+        if (story.goLiveRequired) {
+          goliveTotal += 1;
+          if (story.latestResult === "Pass") { goliveReady += 1; }
+        }
+      });
+      return { tested: tested, passing: passing, retest: retest, total: total, goliveReady: goliveReady, goliveTotal: goliveTotal };
+    }
+
+    function updateProgress(home) {
+      var counts = countLatest(home);
+      setRing(testedMeter, testedFraction, counts.tested, counts.total);
+      setRing(passingMeter, passingFraction, counts.passing, counts.total);
+      setRing(retestMeter, retestFraction, counts.retest, counts.total);
+      setRing(goliveMeter, goliveFraction, counts.goliveReady, counts.goliveTotal);
+      if (counts.total === 0) {
+        testedLabel.textContent = "No stories are listed yet.";
+        passingLabel.textContent = "Latest result is Pass";
+        retestLabel.textContent = "Latest result is Fail";
+      } else {
+        testedLabel.textContent = "Stories with a result";
+        passingLabel.textContent = "Latest result is Pass";
+        retestLabel.textContent = "Latest result is Fail";
+      }
+      if (counts.goliveTotal === 0) {
+        goliveLabel.textContent = "No go-live stories are listed yet.";
+      } else {
+        goliveLabel.textContent = "Go-live stories that pass";
+      }
+    }
+
+    function filtersAreActive() {
+      return !!(state.filters.group || state.filters.goliveOnly || state.filters.status !== "all" || String(state.filters.search || "").trim());
+    }
+
+    function setStatusFilter(id, render) {
+      state.filters.status = id;
+      retestRing.className = "ring-card" + (id === "retest" ? " active" : "");
+      retestRing.setAttribute("aria-pressed", id === "retest" ? "true" : "false");
+      if (render !== false && state.home) {
+        renderStories(state.home);
+      }
+    }
+
+    function clearFilters() {
+      state.filters.group = "";
+      state.filters.goliveOnly = false;
+      state.filters.search = "";
+      storySearch.value = "";
+      groupFilter.value = "";
+      setStatusFilter("all", true);
+    }
+
+    function knownGroups(home) {
+      var names = [];
+      ((home && home.stories) || []).forEach(function(story) {
+        if (story.group && names.indexOf(story.group) === -1) {
+          names.push(story.group);
+        }
+      });
+      names.sort(function(a, b) { return a.localeCompare(b); });
+      return names;
+    }
+
+    function renderGroupOptions(home) {
+      var current = state.filters.group;
+      groupFilter.textContent = "";
+      var all = document.createElement("option");
+      all.value = "";
+      all.textContent = "All groups";
+      groupFilter.appendChild(all);
+      knownGroups(home).forEach(function(name) {
+        var opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        groupFilter.appendChild(opt);
+      });
+      groupFilter.value = current;
+      if (groupFilter.value !== current) {
+        state.filters.group = "";
+        groupFilter.value = "";
+      }
+    }
+
+    function renderStatusChips() {
+      statusChips.textContent = "";
+      STATUS_FILTERS.forEach(function(item) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = item.label;
+        if (state.filters.status === item.id) { btn.className = "selected"; }
+        btn.addEventListener("click", function() { setStatusFilter(item.id, true); });
+        statusChips.appendChild(btn);
+      });
+      goliveOnlyBtn.className = state.filters.goliveOnly ? "toggle on" : "";
+      goliveOnlyBtn.setAttribute("aria-pressed", state.filters.goliveOnly ? "true" : "false");
+    }
+
+    function matchesSearch(story, raw) {
+      var q = String(raw || "").trim().toLowerCase();
+      if (!q) { return true; }
+      if (q.charAt(0) === "#") { q = q.slice(1); }
+      if (String(story.id) === q || String(story.id).indexOf(q) !== -1) { return true; }
+      return String(story.title || "").toLowerCase().indexOf(q) !== -1;
+    }
+
+    function filteredStories(home) {
+      var list = (home.stories || []).slice();
+      if (state.filters.group) {
+        list = list.filter(function(story) { return story.group === state.filters.group; });
+      }
+      if (state.filters.goliveOnly) {
+        list = list.filter(function(story) { return !!story.goLiveRequired; });
+      }
+      if (state.filters.status === "untested") {
+        list = list.filter(function(story) { return !story.latestResult; });
+      } else if (state.filters.status === "passing") {
+        list = list.filter(function(story) { return story.latestResult === "Pass"; });
+      } else if (state.filters.status === "retest") {
+        list = list.filter(function(story) { return story.latestResult === "Fail"; });
+      } else if (state.filters.status === "ready") {
+        list = list.filter(function(story) { return !!story.readyToRetest; });
+      }
+      if (state.filters.search) {
+        list = list.filter(function(story) { return matchesSearch(story, state.filters.search); });
+      }
+      return list;
+    }
+
+    function appendFlags(target, story, includeNum, includeReady) {
+      target.textContent = "";
+      if (includeNum) {
+        var num = document.createElement("span");
+        num.className = "num kicker";
+        num.textContent = "#" + story.id;
+        target.appendChild(num);
+      }
+      if (story.group) {
+        var chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = story.group;
+        target.appendChild(chip);
+      }
+      if (story.goLiveRequired) {
+        var live = document.createElement("span");
+        live.className = "badge golive";
+        live.textContent = "Go-live";
+        target.appendChild(live);
+      }
+      if (includeReady !== false && story.readyToRetest) {
+        var ready = document.createElement("span");
+        ready.className = "badge ready";
+        ready.textContent = "Ready to retest";
+        target.appendChild(ready);
+      }
+      if (isNewStory(story)) {
+        var fresh = document.createElement("span");
+        fresh.className = "badge new";
+        fresh.textContent = "New";
+        target.appendChild(fresh);
+      }
+    }
+
+    function isNewStory(story) {
+      var ms = Number(story && story.submittedAtMs);
+      if (!ms && story && story.submittedAt) {
+        ms = Date.parse(story.submittedAt);
+      }
+      if (!ms || isNaN(ms)) { return false; }
+      var age = Date.now() - ms;
+      return age >= 0 && age <= 7 * 24 * 60 * 60 * 1000;
+    }
+
+    function renderTesters() {
+      testerButtons.textContent = "";
+      TESTERS.forEach(function(name) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = name;
+        if (state.tester === name) { btn.className = "selected"; }
+        btn.addEventListener("click", function() {
+          state.tester = name;
+          storeTester();
+          renderTesters();
+          if (!detailView.hidden) {
+            detailTester.textContent = "Testing as " + state.tester + ".";
+          }
+          if (!addView.hidden) {
+            addTesterLine.textContent = "Submitting as " + state.tester + ".";
+          }
+        });
+        testerButtons.appendChild(btn);
+      });
+    }
+
+    function renderStories(home) {
+      storyList.textContent = "";
+      renderGroupOptions(home);
+      renderStatusChips();
+      var list = filteredStories(home);
+      var total = (home.stories || []).length;
+      showingNote.textContent = "Showing " + list.length + " of " + total;
+      clearFiltersBtn.hidden = !filtersAreActive();
+
+      if (!list.length) {
+        var empty = document.createElement("p");
+        empty.className = "meta";
+        empty.textContent = total ? "No stories match these filters." : "No stories are listed yet. Add them here, or on the Stories tab of the spreadsheet.";
+        storyList.appendChild(empty);
+        return;
+      }
+      list.forEach(function(story) {
+        var card = document.createElement("button");
+        card.type = "button";
+        card.className = "story-card";
+        card.addEventListener("click", function() { openStory(story.id); });
+
+        var left = document.createElement("div");
+        var flags = document.createElement("div");
+        flags.className = "story-flags";
+        appendFlags(flags, story, true, false);
+        var title = document.createElement("p");
+        title.className = "story-title";
+        title.textContent = story.title;
+        left.appendChild(flags);
+        left.appendChild(title);
+
+        var right = document.createElement("div");
+        right.className = "badges";
+        var latest = document.createElement("span");
+        if (story.latestResult === "Pass") {
+          latest.className = "badge pass";
+          latest.textContent = "Latest: Pass";
+        } else if (story.latestResult === "Fail") {
+          latest.className = "badge fail";
+          latest.textContent = "Latest: Fail";
+        } else {
+          latest.className = "badge idle";
+          latest.textContent = "Not tested";
+        }
+        var counts = document.createElement("span");
+        counts.className = "count";
+        counts.textContent = story.passes + " pass · " + story.fails + " fail";
+        right.appendChild(latest);
+        if (story.readyToRetest) {
+          var ready = document.createElement("span");
+          ready.className = "badge ready";
+          ready.textContent = "Ready to retest";
+          right.appendChild(ready);
+        }
+        right.appendChild(counts);
+        card.appendChild(left);
+        card.appendChild(right);
+        storyList.appendChild(card);
+      });
+    }
+
+    function renderResultButtons() {
+      document.querySelectorAll("#resultButtons button").forEach(function(btn) {
+        btn.className = btn.getAttribute("data-result") === state.result ? "selected" : "";
+      });
+      syncFailCommentBox();
+    }
+
+    function syncFailCommentBox() {
+      var isFail = state.result === "Fail";
+      failCommentWrap.hidden = !isFail;
+      if (!isFail) {
+        failComment.value = "";
+        failCommentHint.hidden = true;
+      }
+    }
+
+    function clearFailComment() {
+      failComment.value = "";
+      failCommentHint.hidden = true;
+      if (state.result !== "Fail") {
+        failCommentWrap.hidden = true;
+      }
+    }
+
+    function syncFixedControls(story) {
+      var canMark = !!(story && story.latestResult === "Fail" && !story.readyToRetest);
+      markFixedWrap.hidden = !canMark;
+      fixedBox.hidden = !(story && story.readyToRetest);
+      if (!canMark) { fixedNote.value = ""; }
+    }
+
+    function renderHistory(rows) {
+      historyList.textContent = "";
+      if (!rows || !rows.length) {
+        var empty = document.createElement("p");
+        empty.className = "meta";
+        empty.textContent = "No results yet for this story.";
+        historyList.appendChild(empty);
+        return;
+      }
+      rows.forEach(function(row) {
+        var item = document.createElement("article");
+        item.className = "history-item";
+        if (row.thumbnail) {
+          var img = document.createElement("img");
+          img.alt = "Screenshot from " + row.tester;
+          img.src = row.thumbnail;
+          item.appendChild(img);
+        } else if (row.screenshotUrl) {
+          var linkBox = document.createElement("a");
+          linkBox.className = "no-shot";
+          linkBox.href = row.screenshotUrl;
+          linkBox.target = "_blank";
+          linkBox.rel = "noopener noreferrer";
+          linkBox.textContent = "Open screenshot";
+          item.appendChild(linkBox);
+        } else {
+          var none = document.createElement("div");
+          none.className = "no-shot";
+          none.textContent = "No screenshot";
+          item.appendChild(none);
+        }
+        var meta = document.createElement("div");
+        var badge = document.createElement("span");
+        if (row.result === "Pass") {
+          badge.className = "badge pass";
+          badge.textContent = "Pass";
+        } else if (row.result === "Fail") {
+          badge.className = "badge fail";
+          badge.textContent = "Fail";
+        } else if (row.result === "Fixed") {
+          badge.className = "badge ready";
+          badge.textContent = "Ready to retest";
+        } else {
+          badge.className = "badge idle";
+          badge.textContent = row.result;
+        }
+        var line = document.createElement("p");
+        line.className = "history-meta";
+        var who = document.createElement("span");
+        who.className = "who";
+        who.textContent = row.tester + " · ";
+        var time = document.createElement("time");
+        time.textContent = row.timestampDisplay || "";
+        line.appendChild(who);
+        line.appendChild(time);
+        meta.appendChild(badge);
+        meta.appendChild(line);
+        if (row.result === "Fail" && row.comment) {
+          var note = document.createElement("p");
+          note.className = "fail-comment";
+          note.textContent = row.comment;
+          meta.appendChild(note);
+        }
+        if (row.result === "Fixed" && row.comment) {
+          var fixed = document.createElement("p");
+          fixed.className = "fixed-note";
+          fixed.textContent = row.comment;
+          meta.appendChild(fixed);
+        }
+        item.appendChild(meta);
+        historyList.appendChild(item);
+      });
+    }
+
+    function showHome() {
+      homeView.hidden = false;
+      detailView.hidden = true;
+      addView.hidden = true;
+      state.story = null;
+    }
+
+    function showDetail() {
+      homeView.hidden = true;
+      detailView.hidden = false;
+      addView.hidden = true;
+    }
+
+    function showAdd() {
+      homeView.hidden = true;
+      detailView.hidden = true;
+      addView.hidden = false;
+    }
+
+    function fillDetail(story) {
+      state.story = story;
+      appendFlags(detailFlags, story, true);
+      detailTitle.textContent = story.title;
+      detailRequirements.textContent = story.requirements || "";
+      detailTester.textContent = "Testing as " + state.tester + ".";
+      syncFixedControls(story);
+    }
+
+    function clearScreenshot() {
+      state.imageDataUrl = "";
+      preview.hidden = true;
+      preview.removeAttribute("src");
+      pasteHint.hidden = false;
+      clearImageBtn.hidden = true;
+      fileInput.value = "";
+    }
+
+    function openStory(storyId) {
+      if (state.busy) { return; }
+      setStatus("Loading story...", "");
+      scriptRun()
+        .withSuccessHandler(function(data) {
+          fillDetail(data.story);
+          state.history = data.rows || [];
+          state.result = "Pass";
+          clearFailComment();
+          clearScreenshot();
+          renderResultButtons();
+          renderHistory(state.history);
+          showDetail();
+          setStatus("", "");
+        })
+        .withFailureHandler(function(err) {
+          setStatus((err && err.message) || "Could not open that story.", "error");
+        })
+        .getStoryHistory(storyId);
+    }
+
+    function loadHome() {
+      scriptRun()
+        .withSuccessHandler(function(home) {
+          state.home = home;
+          updateProgress(home);
+          renderTesters();
+          renderStories(home);
+        })
+        .withFailureHandler(function(err) {
+          testedLabel.textContent = "Could not load progress.";
+          setStatus((err && err.message) || "Could not load stories.", "error");
+        })
+        .getHomeData();
+    }
+
+    function submitResult() {
+      if (state.busy) { return; }
+      if (!state.story) { setStatus("Choose a story first.", "error"); return; }
+      if (!state.tester) { setStatus("Choose a tester first.", "error"); return; }
+      if (state.result === "Fail" && !String(failComment.value || "").trim()) {
+        failCommentHint.hidden = false;
+        failComment.focus();
+        return;
+      }
+      failCommentHint.hidden = true;
+      state.busy = true;
+      submitBtn.disabled = true;
+      setStatus("Submitting...", "");
+      var payload = {
+        tester: state.tester,
+        story: state.story.id,
+        result: state.result,
+        imageBase64: state.imageDataUrl || ""
+      };
+      if (state.result === "Fail") {
+        payload.comment = String(failComment.value || "").trim();
+      }
+      scriptRun()
+        .withSuccessHandler(function(data) {
+          state.busy = false;
+          submitBtn.disabled = false;
+          if (data.home) {
+            state.home = data.home;
+            updateProgress(data.home);
+            renderStories(data.home);
+          }
+          if (data.history) {
+            fillDetail(data.history.story);
+            state.history = data.history.rows || [];
+            renderHistory(state.history);
+          }
+          if (state.result === "Pass") { clearFailComment(); }
+          setStatus("Saved. Thank you.", "ok");
+        })
+        .withFailureHandler(function(err) {
+          state.busy = false;
+          submitBtn.disabled = false;
+          setStatus((err && err.message) || "Could not save that result.", "error");
+        })
+        .submit(payload);
+    }
+
+    function submitFixed() {
+      if (state.busy) { return; }
+      if (!state.story) { setStatus("Choose a story first.", "error"); return; }
+      if (!state.tester) { setStatus("Choose a tester first.", "error"); return; }
+      state.busy = true;
+      markFixedBtn.disabled = true;
+      setStatus("Saving...", "");
+      scriptRun()
+        .withSuccessHandler(function(data) {
+          state.busy = false;
+          markFixedBtn.disabled = false;
+          fixedNote.value = "";
+          if (data.home) {
+            state.home = data.home;
+            updateProgress(data.home);
+            renderStories(data.home);
+          }
+          if (data.history) {
+            fillDetail(data.history.story);
+            state.history = data.history.rows || [];
+            renderHistory(state.history);
+          }
+          setStatus("Marked ready to retest.", "ok");
+        })
+        .withFailureHandler(function(err) {
+          state.busy = false;
+          markFixedBtn.disabled = false;
+          setStatus((err && err.message) || "Could not mark this story ready to retest.", "error");
+        })
+        .markFixed({
+          tester: state.tester,
+          story: state.story.id,
+          comment: String(fixedNote.value || "").trim()
+        });
+    }
+
+    function handleFile(file) {
+      if (!file || !file.type || file.type.indexOf("image/") !== 0) {
+        setStatus("Please choose an image file.", "error");
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function() {
+        resizeImage(String(reader.result || ""), function(dataUrl) {
+          state.imageDataUrl = dataUrl;
+          preview.src = dataUrl;
+          preview.hidden = false;
+          pasteHint.hidden = true;
+          clearImageBtn.hidden = false;
+          setStatus("Screenshot ready.", "");
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resizeImage(dataUrl, done) {
+      var img = new Image();
+      img.onload = function() {
+        var max = 1600;
+        var w = img.width;
+        var h = img.height;
+        if (w > max || h > max) {
+          var scale = Math.min(max / w, max / h);
+          w = Math.round(w * scale);
+          h = Math.round(h * scale);
+        }
+        var canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        done(canvas.toDataURL("image/jpeg", 0.86));
+      };
+      img.onerror = function() { done(dataUrl); };
+      img.src = dataUrl;
+    }
+
+    function setAddError(message) {
+      addError.textContent = message || "";
+      addError.hidden = !message;
+    }
+
+    function renderAddSteps() {
+      document.querySelectorAll("#addSteps .step-dot").forEach(function(el) {
+        el.className = "step-dot" + (Number(el.getAttribute("data-step")) === state.addStep ? " on" : "");
+      });
+      document.getElementById("addStep1").hidden = state.addStep !== 1;
+      document.getElementById("addStep2").hidden = state.addStep !== 2;
+      document.getElementById("addStep3").hidden = state.addStep !== 3;
+      addPrevBtn.hidden = state.addStep === 1;
+      addNextBtn.textContent = state.addStep === 3 ? "Submit story" : "Next";
+      if (state.addStep === 3) { renderAddReview(); }
+    }
+
+    function renderGoLiveButtons() {
+      document.querySelectorAll("#goLiveButtons button").forEach(function(btn) {
+        btn.className = btn.getAttribute("data-golive") === state.addGoLive ? "selected" : "";
+      });
+    }
+
+    function renderAddReview() {
+      addReview.textContent = "";
+      function line(label, value) {
+        var p = document.createElement("p");
+        var strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        p.appendChild(strong);
+        p.appendChild(document.createTextNode(value || "(not set)"));
+        addReview.appendChild(p);
+      }
+      line("Title", String(newTitle.value || "").trim());
+      line("Group", String(newGroup.value || "").trim());
+      line("Steps to test", String(newSteps.value || "").trim());
+      line("Expected result", String(newExpected.value || "").trim());
+      line("Required for go-live", state.addGoLive);
+      line("Submitted by", state.tester);
+    }
+
+    function renderGroupSuggestions() {
+      groupSuggestions.textContent = "";
+      knownGroups(state.home).forEach(function(name) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = name;
+        btn.addEventListener("click", function() { newGroup.value = name; });
+        groupSuggestions.appendChild(btn);
+      });
+    }
+
+    var STOPWORDS = {
+      a: true, an: true, the: true, and: true, or: true, of: true, to: true, for: true,
+      in: true, on: true, at: true, as: true, by: true, be: true, is: true, it: true,
+      if: true, so: true, from: true, with: true, this: true, that: true, these: true,
+      those: true, into: true, than: true, then: true, also: true, just: true, not: true,
+      can: true, its: true, via: true, per: true, and: true
+    };
+    var similarTimer = null;
+
+    function titleWords(text) {
+      var words = String(text || "").toLowerCase().split(/[^a-z0-9]+/);
+      var out = [];
+      words.forEach(function(word) {
+        if (word.length < 3) { return; }
+        if (STOPWORDS[word]) { return; }
+        if (out.indexOf(word) === -1) { out.push(word); }
+      });
+      return out;
+    }
+
+    function similarStories(title, stories) {
+      var needles = titleWords(title);
+      if (!needles.length) { return []; }
+      var scored = [];
+      (stories || []).forEach(function(story) {
+        if ((story.status || "Active") !== "Active") { return; }
+        var hay = titleWords(story.title);
+        var score = 0;
+        needles.forEach(function(word) {
+          if (hay.indexOf(word) !== -1) { score += 1; }
+        });
+        if (score > 0) {
+          scored.push({ score: score, story: story });
+        }
+      });
+      scored.sort(function(a, b) {
+        if (a.score !== b.score) { return b.score - a.score; }
+        return a.story.id - b.story.id;
+      });
+      return scored.slice(0, 5).map(function(item) { return item.story; });
+    }
+
+    function renderSimilarStories() {
+      var box = document.getElementById("similarBox");
+      var list = document.getElementById("similarList");
+      var matches = similarStories(newTitle.value, (state.home && state.home.stories) || []);
+      list.textContent = "";
+      if (!matches.length) {
+        box.hidden = true;
+        return;
+      }
+      matches.forEach(function(story) {
+        var li = document.createElement("li");
+        var num = document.createElement("span");
+        num.className = "similar-num";
+        num.textContent = "#" + story.id + " ";
+        li.appendChild(num);
+        li.appendChild(document.createTextNode(story.title));
+        list.appendChild(li);
+      });
+      box.hidden = false;
+    }
+
+    function scheduleSimilarStories() {
+      if (similarTimer) { window.clearTimeout(similarTimer); }
+      similarTimer = window.setTimeout(function() {
+        similarTimer = null;
+        renderSimilarStories();
+      }, 280);
+    }
+
+    function resetAddForm() {
+      state.addStep = 1;
+      state.addGoLive = "";
+      newTitle.value = "";
+      newGroup.value = "";
+      newSteps.value = "";
+      newExpected.value = "";
+      setAddError("");
+      document.getElementById("similarBox").hidden = true;
+      document.getElementById("similarList").textContent = "";
+      addFormWrap.hidden = false;
+      addConfirm.hidden = true;
+      addTesterLine.textContent = "Submitting as " + state.tester + ".";
+      renderGroupSuggestions();
+      renderGoLiveButtons();
+      renderAddSteps();
+    }
+
+    function validateAddStep(step) {
+      if (step === 1) {
+        if (!String(newTitle.value || "").trim()) { return "Please add a title."; }
+        if (!String(newGroup.value || "").trim()) { return "Please add a group."; }
+      }
+      if (step === 2) {
+        if (!String(newSteps.value || "").trim()) { return "Please add the steps to test."; }
+        if (!String(newExpected.value || "").trim()) { return "Please add the expected result."; }
+      }
+      if (step === 3) {
+        if (state.addGoLive !== "Yes" && state.addGoLive !== "No") {
+          return "Please choose whether this story is required for go-live.";
+        }
+      }
+      return "";
+    }
+
+    function goAddNext() {
+      var error = validateAddStep(state.addStep);
+      if (error) { setAddError(error); return; }
+      setAddError("");
+      if (state.addStep < 3) {
+        state.addStep += 1;
+        renderAddSteps();
+        return;
+      }
+      submitNewStory();
+    }
+
+    function submitNewStory() {
+      if (state.busy) { return; }
+      if (!state.tester) { setAddError("Choose a tester first."); return; }
+      state.busy = true;
+      addNextBtn.disabled = true;
+      setAddError("");
+      setStatus("Submitting story...", "");
+      scriptRun()
+        .withSuccessHandler(function(data) {
+          state.busy = false;
+          addNextBtn.disabled = false;
+          addFormWrap.hidden = true;
+          addConfirm.hidden = false;
+          if (data.home) {
+            state.home = data.home;
+            updateProgress(data.home);
+            renderStories(data.home);
+          }
+          addConfirmText.textContent = "Story #" + data.id + " is live. Laura has been notified and may edit it.";
+          setStatus("", "");
+        })
+        .withFailureHandler(function(err) {
+          state.busy = false;
+          addNextBtn.disabled = false;
+          setAddError((err && err.message) || "Could not add that story.");
+          setStatus("", "");
+        })
+        .addStory({
+          tester: state.tester,
+          title: String(newTitle.value || "").trim(),
+          group: String(newGroup.value || "").trim(),
+          steps: String(newSteps.value || "").trim(),
+          expected: String(newExpected.value || "").trim(),
+          goLive: state.addGoLive
+        });
+    }
+
+    document.querySelectorAll("#resultButtons button").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        state.result = btn.getAttribute("data-result");
+        renderResultButtons();
+      });
+    });
+    document.querySelectorAll("#goLiveButtons button").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        state.addGoLive = btn.getAttribute("data-golive");
+        renderGoLiveButtons();
+        if (state.addStep === 3) { renderAddReview(); }
+      });
+    });
+    groupFilter.addEventListener("change", function() {
+      state.filters.group = groupFilter.value;
+      if (state.home) { renderStories(state.home); }
+    });
+    goliveOnlyBtn.addEventListener("click", function() {
+      state.filters.goliveOnly = !state.filters.goliveOnly;
+      if (state.home) { renderStories(state.home); }
+    });
+    storySearch.addEventListener("input", function() {
+      state.filters.search = storySearch.value;
+      if (state.home) { renderStories(state.home); }
+    });
+    clearFiltersBtn.addEventListener("click", clearFilters);
+    retestRing.addEventListener("click", function() {
+      setStatusFilter(state.filters.status === "retest" ? "all" : "retest", true);
+    });
+    addStoryBtn.addEventListener("click", function() {
+      resetAddForm();
+      showAdd();
+      setStatus("", "");
+    });
+    addBackBtn.addEventListener("click", function() {
+      showHome();
+      setStatus("", "");
+    });
+    addConfirmBackBtn.addEventListener("click", function() {
+      showHome();
+      setStatus("", "");
+    });
+    addPrevBtn.addEventListener("click", function() {
+      if (state.addStep > 1) {
+        state.addStep -= 1;
+        setAddError("");
+        renderAddSteps();
+      }
+    });
+    addNextBtn.addEventListener("click", goAddNext);
+    newTitle.addEventListener("input", scheduleSimilarStories);
+    markFixedBtn.addEventListener("click", submitFixed);
+    backBtn.addEventListener("click", function() {
+      showHome();
+      setStatus("", "");
+    });
+    submitBtn.addEventListener("click", submitResult);
+    chooseFileBtn.addEventListener("click", function() { fileInput.click(); });
+    clearImageBtn.addEventListener("click", function() {
+      clearScreenshot();
+      setStatus("Screenshot removed.", "");
+    });
+    fileInput.addEventListener("change", function() {
+      if (fileInput.files && fileInput.files[0]) { handleFile(fileInput.files[0]); }
+    });
+    pasteBox.addEventListener("click", function() { pasteBox.focus(); });
+    pasteBox.addEventListener("paste", function(event) {
+      var clipboard = event.clipboardData;
+      if (!clipboard) { return; }
+      var items = clipboard.items || [];
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].type && items[i].type.indexOf("image/") === 0) {
+          event.preventDefault();
+          handleFile(items[i].getAsFile());
+          return;
+        }
+      }
+      var files = clipboard.files || [];
+      if (files[0] && files[0].type && files[0].type.indexOf("image/") === 0) {
+        event.preventDefault();
+        handleFile(files[0]);
+      }
+    });
+    pasteBox.addEventListener("dragover", function(event) {
+      event.preventDefault();
+      pasteBox.classList.add("dragover");
+    });
+    pasteBox.addEventListener("dragleave", function() { pasteBox.classList.remove("dragover"); });
+    pasteBox.addEventListener("drop", function(event) {
+      event.preventDefault();
+      pasteBox.classList.remove("dragover");
+      var files = event.dataTransfer && event.dataTransfer.files;
+      if (files && files[0]) { handleFile(files[0]); }
+    });
+
+    rememberTester();
+    loadHome();
+  </script>
+</body>
+</html>
