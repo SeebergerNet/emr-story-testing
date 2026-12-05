@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EMR Story Testing (prototype)</title>
+  <title>EMR Story Testing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
@@ -460,20 +460,33 @@
   </style>
 </head>
 <body>
-  <main>
+  <main id="loginMain" hidden>
     <header class="top">
       <div>
         <p class="kicker">Evidence MD</p>
         <h1>EMR Story Testing</h1>
       </div>
-      <p class="lede">Choose who you are, open any story, and record Pass or Fail. Test with fake patients only.</p>
     </header>
-
-    <div class="note">
-      <strong>Prototype only.</strong>
-      Joe's proposed shared testing-site concept for Laura to evaluate; not the final version.
-      Dr. Fobi asked that testing be split among Zareth, Hannah, himself, and Rob's team, with Laura assigning it.
-    </div>
+    <section class="panel" style="max-width:420px;">
+      <h2>Password</h2>
+      <form id="loginForm" autocomplete="off">
+        <label class="field-label" for="pwInput">Enter the password to continue</label>
+        <input id="pwInput" class="text-input" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+        <p class="form-error" id="pwError" role="alert" hidden></p>
+        <div class="btn-row" style="margin-top:14px;">
+          <button type="submit" class="primary" id="pwBtn">Continue</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <main id="appMain" hidden>
+    <header class="top">
+      <div>
+        <p class="kicker">Evidence MD</p>
+        <h1>EMR Story Testing</h1>
+      </div>
+      <p class="lede">Choose who you are, open a story, and record Pass or Fail. Never enter patient names or other patient information.</p>
+    </header>
 
     <section class="panel" aria-live="polite">
       <h2>Progress</h2>
@@ -673,7 +686,8 @@
     var API_URL = "https://script.google.com/macros/s/AKfycbz3l5X-SGtZMiZ1XWSGVZObYfomiVurY8G5lekXfIRFjTDK8VhtldbOseueyfHZJbeG/exec";
 
     var TESTER_KEY = "emdStoryTesting.tester";
-    var TESTERS = ["Tester A", "Tester B", "Tester C", "Tester D", "Tester E"];
+    var TESTERS = ["Laura", "Dr. Fobi", "Zareth", "Hannah", "Rob"];
+    var PW_KEY = "emdStoryTesting.pw";
     var RING = 2 * Math.PI * 44;
     var STATUS_FILTERS = [
       { id: "all", label: "All" },
@@ -682,36 +696,8 @@
       { id: "retest", label: "Needs retest" },
       { id: "ready", label: "Ready to retest" }
     ];
-    var MOCK_THUMB_PASS = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABkCAIAAACO1KzYAAAA4klEQVR42u3asQ2AIBCGUdagZAY753AXZmQFWyewI7FxBmMgOfKSb4J75X8pb1ULl5wAsAALsABrCvDTbwUNMGDAgAVYgAVYgPUd+DqbggYYMGDAAizAAizAAgwYMGABFmABFmD9BLaqGvwFWIAFWIAFGDBgwAIswAIswAIMGDBgARZgARZgARZgwIABC7AAC7AACzBgwIAFWIAFWIAFGDBgwAIswAKs6cDl2BU0wIABAxZgARZgARZgwIABC7AAC7AACzBgwIAFWCGBfTZ5uhNgARZgDQDWSgEGLMACLMAa0AukxoSNFIHb/QAAAABJRU5ErkJggg==";
-    var MOCK_THUMB_FAIL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABkCAIAAACO1KzYAAAA4UlEQVR42u3asQnAIBCGUdfIEFYOlzEyV1awdYJ0ARtnCEHh5ME3wb3yv3SUUxuXnACwAAuwAGsJcH8fBQ0wYMCABViABViA9R241VtBAwwYMGABFmABFmABBgwYsAALsAALsH4CW1UN/gIswAIswAIMGDBgARZgARZgAQYMGLAAC7AAC7AACzBgwIAFWIAFWIAFGDBgwAIswAIswAIMGDBgARZgAdZy4CtnBQ0wYMCABViABViABRgwYMACLMACLMACDBgwYAFWSGCfTZ7uBFiABVgTgLVTgAELsAALsCY0ANlAAdJE4zVhAAAAAElFTkSuQmCC";
-
-    var PLACEHOLDER_STORIES = [
-      { id: 1, title: "Book a consult online", group: "Scheduling", goLiveRequired: true, status: "Active", requirements: "Story 1: placeholder - patient books a consult online. Confirm the visit appears on the provider schedule and the patient receives a booking confirmation." },
-      { id: 2, title: "Check a patient in for a visit", group: "Check-in", goLiveRequired: false, status: "Active", requirements: "Story 2: placeholder - staff checks a patient in for a visit. Confirm the appointment status updates and the patient is marked as arrived." },
-      { id: 3, title: "Chart a completed treatment", group: "Charting", goLiveRequired: false, status: "Active", requirements: "Story 3: placeholder - provider charts a completed treatment. Confirm the note saves to the chart and required fields can be completed." },
-      { id: 4, title: "Take a payment at checkout", group: "Checkout/Payments", goLiveRequired: true, status: "Active", requirements: "Story 4: placeholder - front desk takes a payment at checkout. Confirm the charge is tied to the correct patient file and the paid amount is reflected on the chart." },
-      { id: 5, title: "Issue a refund to the original payment method", group: "Payments", goLiveRequired: true, status: "Active", requirements: "Story 5: placeholder - admin issues a refund to the original payment method. Confirm the refund posts and the patient balance updates." },
-      { id: 6, title: "Reschedule an existing visit", group: "Scheduling", goLiveRequired: false, status: "Active", requirements: "Story 6: placeholder - staff reschedules an existing visit. Confirm the original time is released and the new time appears on the provider schedule." },
-      { id: 7, title: "Cancel a visit and notify the patient", group: "Scheduling", goLiveRequired: false, status: "Active", requirements: "Story 7: placeholder - staff cancels a visit. Confirm the appointment is marked canceled and a cancellation notice can be sent." },
-      { id: 8, title: "Add a treatment note addendum", group: "Charting", goLiveRequired: false, status: "Active", submittedAtMs: Date.parse("2026-12-03T09:15:00-08:00"), submittedAt: "Dec 3, 2026 9:15 AM PST", requirements: "Story 8: placeholder - provider adds an addendum to a treatment note. Confirm the addendum saves and the original note remains visible." },
-      { id: 9, title: "Apply a discount at checkout", group: "Checkout/Payments", goLiveRequired: false, status: "Active", requirements: "Story 9: placeholder - front desk applies a discount at checkout. Confirm the discount appears on the total and the remaining balance is correct." },
-      { id: 10, title: "Record a membership payment", group: "Payments", goLiveRequired: false, status: "Active", requirements: "Story 10: placeholder - staff records a membership payment. Confirm the payment is posted to the membership and the next billing date updates." }
-    ];
-
-    var mockLog = [
-      { timestamp: Date.parse("2026-12-05T17:12:00-08:00"), timestampDisplay: "Dec 5, 2026 9:12 AM PST", tester: "Tester A", story: 1, result: "Pass", screenshotUrl: "#shot-a", thumbnail: MOCK_THUMB_PASS, comment: "", rowNumber: 2 },
-      { timestamp: Date.parse("2026-12-05T17:40:00-08:00"), timestampDisplay: "Dec 5, 2026 9:40 AM PST", tester: "Tester C", story: 1, result: "Fail", screenshotUrl: "#shot-c", thumbnail: MOCK_THUMB_FAIL, comment: "The confirmation email never arrived, and the visit did not show on the provider schedule.", rowNumber: 3 },
-      { timestamp: Date.parse("2026-12-05T18:25:00-08:00"), timestampDisplay: "Dec 5, 2026 10:25 AM PST", tester: "Tester B", story: 1, result: "Fixed", screenshotUrl: "", thumbnail: "", comment: "The booking confirmation issue is fixed in the sandbox. Please retest that the visit appears on the provider schedule.", rowNumber: 4 },
-      { timestamp: Date.parse("2026-12-05T16:05:00-08:00"), timestampDisplay: "Dec 5, 2026 8:05 AM PST", tester: "Tester B", story: 2, result: "Pass", screenshotUrl: "#shot-b", thumbnail: MOCK_THUMB_PASS, comment: "", rowNumber: 5 },
-      { timestamp: Date.parse("2026-12-05T15:20:00-08:00"), timestampDisplay: "Dec 5, 2026 7:20 AM PST", tester: "Tester D", story: 3, result: "Fail", screenshotUrl: "", thumbnail: "", comment: "The note did not save to the chart.", rowNumber: 6 },
-      { timestamp: Date.parse("2026-12-05T18:01:00-08:00"), timestampDisplay: "Dec 5, 2026 10:01 AM PST", tester: "Tester E", story: 4, result: "Pass", screenshotUrl: "#shot-e", thumbnail: MOCK_THUMB_PASS, comment: "", rowNumber: 7 },
-      { timestamp: Date.parse("2026-12-05T18:10:00-08:00"), timestampDisplay: "Dec 5, 2026 10:10 AM PST", tester: "Tester A", story: 6, result: "Pass", screenshotUrl: "#shot-f", thumbnail: MOCK_THUMB_PASS, comment: "", rowNumber: 8 },
-      { timestamp: Date.parse("2026-12-05T18:18:00-08:00"), timestampDisplay: "Dec 5, 2026 10:18 AM PST", tester: "Tester C", story: 7, result: "Fail", screenshotUrl: "", thumbnail: "", comment: "The cancellation notice was not offered after the visit was marked canceled.", rowNumber: 9 },
-      { timestamp: Date.parse("2026-12-05T18:30:00-08:00"), timestampDisplay: "Dec 5, 2026 10:30 AM PST", tester: "Tester E", story: 9, result: "Pass", screenshotUrl: "#shot-g", thumbnail: MOCK_THUMB_PASS, comment: "", rowNumber: 10 }
-    ];
-
     var state = {
-      tester: "Tester A",
+      tester: "",
       story: null,
       result: "Pass",
       imageDataUrl: "",
@@ -785,12 +771,18 @@
     var fixedNote = document.getElementById("fixedNote");
     var fixedBox = document.getElementById("fixedBox");
 
+    function getPw() {
+      try { return window.sessionStorage.getItem(PW_KEY) || ""; } catch (e) { return ""; }
+    }
+
     function apiRunner() {
       var ok;
       var err;
       var NET_MSG = "Couldn't reach the testing log. Check your connection and try again.";
       function succeed(value) { if (ok) { ok(value); } }
-      function failWith(message) { if (err) { err({ message: message || NET_MSG }); } }
+      function failWith(message, isAuth) {
+        if (isAuth) { showPasswordScreen("Wrong password"); }
+ if (err) { err({ message: message || NET_MSG }); } }
       function handle(promise) {
         promise
           .then(function(res) {
@@ -804,6 +796,7 @@
           })
           .then(function(data) {
             if (data && typeof data === "object" && (data.ok === false || (data.error && data.ok !== true))) {
+              if (String(data.error) === "auth") { failWith("Wrong password", true); return; }
               failWith(String(data.error || "Something went wrong. Please try again."));
               return;
             }
@@ -815,11 +808,13 @@
         Object.keys(params || {}).forEach(function(k) {
           url += "&" + encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
         });
+        url += "&pw=" + encodeURIComponent(getPw());
         handle(fetch(url, { method: "GET", redirect: "follow" }));
       }
       function write(action, payload) {
         var body = { action: action };
         Object.keys(payload || {}).forEach(function(k) { body[k] = payload[k]; });
+        body.pw = getPw();
         handle(fetch(API_URL, {
           method: "POST",
           redirect: "follow",
@@ -839,189 +834,7 @@
     }
 
     function scriptRun() {
-      if (typeof API_URL === "string" && API_URL) {
-        return apiRunner();
-      }
-      return mockRunner();
-    }
-
-    function isNewer(row, current) {
-      if (!current) { return true; }
-      if (row.timestamp !== current.timestamp) { return row.timestamp > current.timestamp; }
-      return row.rowNumber > current.rowNumber;
-    }
-
-    function statsFor(storyId, log) {
-      var passes = 0;
-      var fails = 0;
-      var latestTest = null;
-      var latestFixed = null;
-      log.forEach(function(row) {
-        if (row.story !== storyId) { return; }
-        if (row.result === "Pass") {
-          passes += 1;
-          if (isNewer(row, latestTest)) { latestTest = row; }
-        } else if (row.result === "Fail") {
-          fails += 1;
-          if (isNewer(row, latestTest)) { latestTest = row; }
-        } else if (row.result === "Fixed") {
-          if (isNewer(row, latestFixed)) { latestFixed = row; }
-        }
-      });
-      return {
-        passes: passes,
-        fails: fails,
-        latestTest: latestTest,
-        readyToRetest: !!(latestFixed && latestTest && latestTest.result === "Fail" && isNewer(latestFixed, latestTest))
-      };
-    }
-
-    function decorate(story, log) {
-      var stats = statsFor(story.id, log);
-      return {
-        id: story.id,
-        title: story.title,
-        requirements: story.requirements,
-        group: story.group || "",
-        goLiveRequired: !!story.goLiveRequired,
-        status: story.status || "Active",
-        latestResult: stats.latestTest ? stats.latestTest.result : "",
-        latestTester: stats.latestTest ? stats.latestTest.tester : "",
-        latestTime: stats.latestTest ? stats.latestTest.timestampDisplay : "",
-        passes: stats.passes,
-        fails: stats.fails,
-        readyToRetest: stats.readyToRetest,
-        submittedBy: story.submittedBy || "",
-        submittedAt: story.submittedAt || "",
-        submittedAtMs: story.submittedAtMs || 0
-      };
-    }
-
-    function buildHomeFrom(stories, log) {
-      var cards = [];
-      var completed = 0;
-      stories.forEach(function(story) {
-        if ((story.status || "Active") !== "Active") { return; }
-        var card = decorate(story, log);
-        if (card.latestResult) { completed += 1; }
-        cards.push(card);
-      });
-      return { stories: cards, completed: completed, total: cards.length };
-    }
-
-    function historyFor(storyId) {
-      return mockLog.filter(function(row) { return row.story === storyId; })
-        .sort(function(a, b) {
-          if (a.timestamp !== b.timestamp) { return b.timestamp - a.timestamp; }
-          return b.rowNumber - a.rowNumber;
-        });
-    }
-
-    function findPlaceholder(storyId) {
-      var story = null;
-      PLACEHOLDER_STORIES.forEach(function(item) { if (item.id === Number(storyId)) { story = item; } });
-      return story;
-    }
-
-    function mockRunner() {
-      var ok;
-      var err;
-      function done(value) {
-        window.setTimeout(function() { if (ok) { ok(value); } }, 20);
-      }
-      function fail(message) {
-        window.setTimeout(function() { if (err) { err({ message: message }); } }, 20);
-      }
-      return {
-        withSuccessHandler: function(cb) { ok = cb; return this; },
-        withFailureHandler: function(cb) { err = cb; return this; },
-        getHomeData: function() { done(buildHomeFrom(PLACEHOLDER_STORIES, mockLog)); },
-        getStoryHistory: function(storyId) {
-          var story = findPlaceholder(storyId);
-          if (!story || story.status !== "Active") { fail("That story was not found."); return; }
-          done({ story: decorate(story, mockLog), rows: historyFor(story.id) });
-        },
-        submit: function(payload) {
-          var story = findPlaceholder(payload.story);
-          if (!story || story.status !== "Active") { fail("Choose a story from the list."); return; }
-          var comment = "";
-          if (payload.result === "Fail") {
-            comment = String(payload.comment || "").trim();
-            if (!comment) { fail("Please add a short note on why it failed."); return; }
-          }
-          mockLog.push({
-            timestamp: Date.now(),
-            timestampDisplay: new Date().toLocaleString("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }),
-            tester: payload.tester,
-            story: story.id,
-            result: payload.result,
-            screenshotUrl: payload.imageBase64 ? "#local" : "",
-            thumbnail: payload.imageBase64 || "",
-            comment: comment,
-            rowNumber: mockLog.length + 20
-          });
-          done({
-            ok: true,
-            screenshotUrl: payload.imageBase64 ? "#local" : "",
-            home: buildHomeFrom(PLACEHOLDER_STORIES, mockLog),
-            history: { story: decorate(story, mockLog), rows: historyFor(story.id) }
-          });
-        },
-        markFixed: function(payload) {
-          var story = findPlaceholder(payload.story);
-          if (!story || story.status !== "Active") { fail("Choose a story from the list."); return; }
-          var latest = statsFor(story.id, mockLog).latestTest;
-          if (!latest || latest.result !== "Fail") {
-            fail("A story can be marked ready to retest only after its latest result is Fail.");
-            return;
-          }
-          mockLog.push({
-            timestamp: Date.now(),
-            timestampDisplay: new Date().toLocaleString("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }),
-            tester: payload.tester,
-            story: story.id,
-            result: "Fixed",
-            screenshotUrl: "",
-            thumbnail: "",
-            comment: String(payload.comment || "").trim(),
-            rowNumber: mockLog.length + 20
-          });
-          done({
-            ok: true,
-            home: buildHomeFrom(PLACEHOLDER_STORIES, mockLog),
-            history: { story: decorate(story, mockLog), rows: historyFor(story.id) }
-          });
-        },
-        addStory: function(payload) {
-          var tester = String(payload.tester || "").trim();
-          var title = String(payload.title || "").trim();
-          var group = String(payload.group || "").trim();
-          var steps = String(payload.steps || "").trim();
-          var expected = String(payload.expected || "").trim();
-          var goLive = String(payload.goLive || "").trim();
-          if (TESTERS.indexOf(tester) === -1) { fail("Choose a tester (Tester A to Tester E) before adding a story."); return; }
-          if (!title) { fail("Please add a title."); return; }
-          if (!group) { fail("Please add a group."); return; }
-          if (!steps) { fail("Please add the steps to test."); return; }
-          if (!expected) { fail("Please add the expected result."); return; }
-          if (goLive !== "Yes" && goLive !== "No") { fail("Please choose whether this story is required for go-live."); return; }
-          var nextId = 1;
-          PLACEHOLDER_STORIES.forEach(function(item) { if (item.id >= nextId) { nextId = item.id + 1; } });
-          var now = Date.now();
-          PLACEHOLDER_STORIES.push({
-            id: nextId,
-            title: title,
-            group: group,
-            goLiveRequired: goLive === "Yes",
-            status: "Active",
-            requirements: "Steps to test:\n" + steps + "\n\nExpected result:\n" + expected,
-            submittedBy: tester,
-            submittedAtMs: now,
-            submittedAt: new Date(now).toLocaleString("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })
-          });
-          done({ ok: true, id: nextId, title: title, status: "Active", home: buildHomeFrom(PLACEHOLDER_STORIES, mockLog) });
-        }
-      };
+      return apiRunner();
     }
 
     function rememberTester() {
@@ -1249,10 +1062,10 @@
           storeTester();
           renderTesters();
           if (!detailView.hidden) {
-            detailTester.textContent = "Testing as " + state.tester + ".";
+            detailTester.textContent = state.tester ? "Testing as " + state.tester + "." : "Choose who you are on the stories page.";
           }
           if (!addView.hidden) {
-            addTesterLine.textContent = "Submitting as " + state.tester + ".";
+            addTesterLine.textContent = state.tester ? "Submitting as " + state.tester + "." : "Choose who you are on the stories page.";
           }
         });
         testerButtons.appendChild(btn);
@@ -1450,7 +1263,7 @@
       appendFlags(detailFlags, story, true);
       detailTitle.textContent = story.title;
       detailRequirements.textContent = story.requirements || "";
-      detailTester.textContent = "Testing as " + state.tester + ".";
+      detailTester.textContent = state.tester ? "Testing as " + state.tester + "." : "Choose who you are on the stories page.";
       syncFixedControls(story);
     }
 
@@ -1491,8 +1304,10 @@
           updateProgress(home);
           renderTesters();
           renderStories(home);
+          showApp();
         })
         .withFailureHandler(function(err) {
+          if (!authed) { return; }
           testedLabel.textContent = "Could not load progress.";
           setStatus((err && err.message) || "Could not load stories.", "error");
         })
@@ -1502,7 +1317,7 @@
     function submitResult() {
       if (state.busy) { return; }
       if (!state.story) { setStatus("Choose a story first.", "error"); return; }
-      if (!state.tester) { setStatus("Choose a tester first.", "error"); return; }
+      if (!state.tester) { setStatus("Choose who you are first.", "error"); return; }
       if (state.result === "Fail" && !String(failComment.value || "").trim()) {
         failCommentHint.hidden = false;
         failComment.focus();
@@ -1549,7 +1364,7 @@
     function submitFixed() {
       if (state.busy) { return; }
       if (!state.story) { setStatus("Choose a story first.", "error"); return; }
-      if (!state.tester) { setStatus("Choose a tester first.", "error"); return; }
+      if (!state.tester) { setStatus("Choose who you are first.", "error"); return; }
       state.busy = true;
       markFixedBtn.disabled = true;
       setStatus("Saving...", "");
@@ -1758,7 +1573,7 @@
       document.getElementById("similarList").textContent = "";
       addFormWrap.hidden = false;
       addConfirm.hidden = true;
-      addTesterLine.textContent = "Submitting as " + state.tester + ".";
+      addTesterLine.textContent = state.tester ? "Submitting as " + state.tester + "." : "Choose who you are on the stories page.";
       renderGroupSuggestions();
       renderGoLiveButtons();
       renderAddSteps();
@@ -1795,7 +1610,7 @@
 
     function submitNewStory() {
       if (state.busy) { return; }
-      if (!state.tester) { setAddError("Choose a tester first."); return; }
+      if (!state.tester) { setAddError("Choose who you are first."); return; }
       state.busy = true;
       addNextBtn.disabled = true;
       setAddError("");
@@ -1925,8 +1740,58 @@
       if (files && files[0]) { handleFile(files[0]); }
     });
 
+    var authed = false;
+    var loginMain = document.getElementById("loginMain");
+    var appMain = document.getElementById("appMain");
+    var loginForm = document.getElementById("loginForm");
+    var pwInput = document.getElementById("pwInput");
+    var pwError = document.getElementById("pwError");
+    var pwBtn = document.getElementById("pwBtn");
+
+    function showPasswordScreen(message) {
+      authed = false;
+      try { window.sessionStorage.removeItem(PW_KEY); } catch (e) {}
+      appMain.hidden = true;
+      loginMain.hidden = false;
+      pwBtn.disabled = false;
+      pwInput.value = "";
+      pwError.textContent = message || "";
+      pwError.hidden = !message;
+      state.busy = false;
+      submitBtn.disabled = false;
+      markFixedBtn.disabled = false;
+      addNextBtn.disabled = false;
+      setStatus("", "");
+      pwInput.focus();
+    }
+
+    function showApp() {
+      authed = true;
+      loginMain.hidden = true;
+      appMain.hidden = false;
+      pwBtn.disabled = false;
+    }
+
+    loginForm.addEventListener("submit", function(event) {
+      event.preventDefault();
+      var value = String(pwInput.value || "").trim();
+      if (!value) {
+        pwError.textContent = "Please enter the password.";
+        pwError.hidden = false;
+        return;
+      }
+      try { window.sessionStorage.setItem(PW_KEY, value); } catch (e) {}
+      pwError.hidden = true;
+      pwBtn.disabled = true;
+      loadHome();
+    });
+
     rememberTester();
-    loadHome();
+    if (getPw()) {
+      loadHome();
+    } else {
+      showPasswordScreen("");
+    }
   </script>
 </body>
 </html>
