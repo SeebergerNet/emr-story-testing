@@ -610,7 +610,7 @@
           </div>
           <div class="filter-field search">
             <label for="storySearch">Search</label>
-            <input id="storySearch" class="text-input" type="search" placeholder="Number or title" autocomplete="off">
+            <input id="storySearch" class="text-input" type="search" placeholder="Story ID (e.g. 5.7) or title" autocomplete="off">
           </div>
         </div>
         <div class="filter-meta">
@@ -1026,8 +1026,12 @@
     function matchesSearch(story, raw) {
       var q = String(raw || "").trim().toLowerCase();
       if (!q) { return true; }
-      if (q.charAt(0) === "#") { q = q.slice(1); }
-      if (String(story.id) === q || String(story.id).indexOf(q) !== -1) { return true; }
+      if (q.charAt(0) === "#") { q = q.slice(1).trim(); }
+      // Permanent IDs like "5.7": a query ending in "." or a whole group number matches the group's stories.
+      var sid = String(story.id);
+      if (sid === q) { return true; }
+      if (/^\d+\.?$/.test(q) && sid.split(".")[0] === q.replace(".", "")) { return true; }
+      if (/^\d+\.\d+$/.test(q)) { return sid.indexOf(q) === 0; }
       return String(story.title || "").toLowerCase().indexOf(q) !== -1;
     }
 
@@ -1645,7 +1649,7 @@
       });
       scored.sort(function(a, b) {
         if (a.score !== b.score) { return b.score - a.score; }
-        return a.story.id - b.story.id;
+        return String(a.story.id).localeCompare(String(b.story.id), undefined, { numeric: true });
       });
       return scored.slice(0, 5).map(function(item) { return item.story; });
     }
