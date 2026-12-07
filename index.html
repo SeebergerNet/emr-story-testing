@@ -1026,6 +1026,12 @@
         live.textContent = "Go-live";
         target.appendChild(live);
       }
+      if (includeNum && story.sheetStatus && String(story.sheetStatus).toLowerCase() !== "not tested") {
+        var tracker = document.createElement("span");
+        tracker.className = "chip";
+        tracker.textContent = "Story sheet: " + story.sheetStatus;
+        target.appendChild(tracker);
+      }
       if (includeReady !== false && story.readyToRetest) {
         var ready = document.createElement("span");
         ready.className = "badge ready";
