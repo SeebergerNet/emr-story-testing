@@ -56,6 +56,18 @@
       margin: 0 auto;
       padding: 22px 20px 48px;
     }
+    .page-back-bar { margin: 0 0 14px; }
+    button.page-back {
+      font-family: "IBM Plex Mono", Arial, Helvetica, sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      border: 2px solid var(--navy);
+      background: var(--navy);
+      color: var(--card);
+      padding: 10px 16px;
+      cursor: pointer;
+    }
+    button.page-back:hover { background: var(--navy-dark); color: var(--card); }
     header.top {
       display: flex;
       flex-wrap: wrap;
@@ -499,6 +511,9 @@
     </section>
   </main>
   <main id="appMain" hidden>
+    <div class="page-back-bar" id="pageBackBar" hidden>
+      <button type="button" class="page-back" id="pageBackBtn">← Back</button>
+    </div>
     <header class="top">
       <div>
         <p class="kicker">Evidence MD</p>
@@ -608,9 +623,6 @@
 
     <div id="detailView" class="view" hidden>
       <section class="panel">
-        <div class="btn-row" style="margin-bottom:14px;">
-          <button type="button" id="backBtn">Back</button>
-        </div>
         <div class="story-flags" id="detailFlags"></div>
         <h2 id="detailTitle">Story</h2>
         <p class="requirements" id="detailRequirements"></p>
@@ -658,9 +670,6 @@
 
     <div id="addView" class="view" hidden>
       <section class="panel">
-        <div class="btn-row" style="margin-bottom:14px;">
-          <button type="button" id="addBackBtn">Back to stories</button>
-        </div>
         <div id="addFormWrap">
           <h2>Add a user story</h2>
           <p class="meta" id="addTesterLine"></p>
@@ -781,9 +790,9 @@
     var chooseFileBtn = document.getElementById("chooseFileBtn");
     var clearImageBtn = document.getElementById("clearImageBtn");
     var submitBtn = document.getElementById("submitBtn");
-    var backBtn = document.getElementById("backBtn");
+    var pageBackBar = document.getElementById("pageBackBar");
+    var pageBackBtn = document.getElementById("pageBackBtn");
     var addStoryBtn = document.getElementById("addStoryBtn");
-    var addBackBtn = document.getElementById("addBackBtn");
     var addFormWrap = document.getElementById("addFormWrap");
     var addConfirm = document.getElementById("addConfirm");
     var addConfirmText = document.getElementById("addConfirmText");
@@ -1329,23 +1338,30 @@
       });
     }
 
+    function syncPageBack() {
+      pageBackBar.hidden = !homeView.hidden;
+    }
+
     function showHome() {
       homeView.hidden = false;
       detailView.hidden = true;
       addView.hidden = true;
       state.story = null;
+      syncPageBack();
     }
 
     function showDetail() {
       homeView.hidden = true;
       detailView.hidden = false;
       addView.hidden = true;
+      syncPageBack();
     }
 
     function showAdd() {
       homeView.hidden = true;
       detailView.hidden = true;
       addView.hidden = false;
+      syncPageBack();
     }
 
     function fillDetail(story) {
@@ -1785,10 +1801,6 @@
       showAdd();
       setStatus("", "");
     });
-    addBackBtn.addEventListener("click", function() {
-      showHome();
-      setStatus("", "");
-    });
     addConfirmBackBtn.addEventListener("click", function() {
       showHome();
       setStatus("", "");
@@ -1803,7 +1815,7 @@
     addNextBtn.addEventListener("click", goAddNext);
     newTitle.addEventListener("input", scheduleSimilarStories);
     markFixedBtn.addEventListener("click", submitFixed);
-    backBtn.addEventListener("click", function() {
+    pageBackBtn.addEventListener("click", function() {
       showHome();
       setStatus("", "");
     });
