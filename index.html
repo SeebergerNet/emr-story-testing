@@ -135,6 +135,7 @@
     }
     .ring-wrap .meter.pass { stroke: var(--pass); }
     .ring-wrap .meter.fail { stroke: var(--fail); }
+    .ring-wrap .meter.ready { stroke: var(--ready); }
     .ring-wrap .meter.gold { stroke: var(--gold); }
     .ring-center {
       position: absolute;
@@ -228,6 +229,12 @@
     button.ring-card.active {
       border-color: var(--fail);
       background: var(--fail-bg);
+      color: inherit;
+    }
+    button.ring-card.ready-ring:hover { background: #1e4e7914; border-color: var(--ready); }
+    button.ring-card.ready-ring.active {
+      border-color: var(--ready);
+      background: var(--ready-bg);
       color: inherit;
     }
     button.toggle.on {
@@ -445,7 +452,6 @@
       padding: 16px;
     }
     .confirm-box h2 { margin-bottom: 8px; }
-    .group-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
     .similar-box {
       margin: 12px 0 0;
       padding: 12px 14px;
@@ -526,16 +532,27 @@
           <p class="ring-title">Passing</p>
           <p class="ring-sub" id="passingLabel">Latest result is Pass</p>
         </div>
-        <button type="button" class="ring-card" id="retestRing" aria-pressed="false" aria-label="Filter stories that need retest">
+        <button type="button" class="ring-card" id="failedRing" aria-pressed="false" aria-label="Filter failed stories">
           <div class="ring-wrap" aria-hidden="true">
             <svg viewBox="0 0 108 108">
               <circle class="track" cx="54" cy="54" r="44"></circle>
-              <circle class="meter fail" id="retestMeter" cx="54" cy="54" r="44" stroke-dasharray="276.46" stroke-dashoffset="276.46"></circle>
+              <circle class="meter fail" id="failedMeter" cx="54" cy="54" r="44" stroke-dasharray="276.46" stroke-dashoffset="276.46"></circle>
             </svg>
-            <div class="ring-center" id="retestFraction">0/0</div>
+            <div class="ring-center" id="failedFraction">0/0</div>
           </div>
-          <p class="ring-title">Needs retest</p>
-          <p class="ring-sub" id="retestLabel">Latest result is Fail</p>
+          <p class="ring-title">Failed</p>
+          <p class="ring-sub" id="failedLabel">Latest result is Fail, not yet marked fixed</p>
+        </button>
+        <button type="button" class="ring-card ready-ring" id="readyRing" aria-pressed="false" aria-label="Filter stories ready for retest">
+          <div class="ring-wrap" aria-hidden="true">
+            <svg viewBox="0 0 108 108">
+              <circle class="track" cx="54" cy="54" r="44"></circle>
+              <circle class="meter ready" id="readyMeter" cx="54" cy="54" r="44" stroke-dasharray="276.46" stroke-dashoffset="276.46"></circle>
+            </svg>
+            <div class="ring-center" id="readyFraction">0/0</div>
+          </div>
+          <p class="ring-title">Ready for retest</p>
+          <p class="ring-sub" id="readyLabel">Marked fixed, waiting for a final run</p>
         </button>
         <div class="ring-card">
           <div class="ring-wrap" aria-hidden="true">
@@ -660,8 +677,9 @@
               <ul id="similarList"></ul>
             </div>
             <label class="field-label" for="newGroup">Group</label>
-            <input id="newGroup" class="text-input" type="text" maxlength="80" placeholder="For example, Scheduling">
-            <div class="group-suggestions" id="groupSuggestions"></div>
+            <select id="newGroup" class="select-input" required>
+              <option value="">Select a group</option>
+            </select>
           </div>
           <div id="addStep2" hidden>
             <label class="field-label" for="newSteps">Steps to test</label>
@@ -707,8 +725,8 @@
       { id: "all", label: "All" },
       { id: "untested", label: "Untested" },
       { id: "passing", label: "Passing" },
-      { id: "retest", label: "Needs retest" },
-      { id: "ready", label: "Ready to retest" }
+      { id: "failed", label: "Failed" },
+      { id: "ready", label: "Ready for retest" }
     ];
     var state = {
       tester: "",
@@ -729,10 +747,14 @@
     var passingMeter = document.getElementById("passingMeter");
     var passingFraction = document.getElementById("passingFraction");
     var passingLabel = document.getElementById("passingLabel");
-    var retestMeter = document.getElementById("retestMeter");
-    var retestFraction = document.getElementById("retestFraction");
-    var retestLabel = document.getElementById("retestLabel");
-    var retestRing = document.getElementById("retestRing");
+    var failedMeter = document.getElementById("failedMeter");
+    var failedFraction = document.getElementById("failedFraction");
+    var failedLabel = document.getElementById("failedLabel");
+    var failedRing = document.getElementById("failedRing");
+    var readyMeter = document.getElementById("readyMeter");
+    var readyFraction = document.getElementById("readyFraction");
+    var readyLabel = document.getElementById("readyLabel");
+    var readyRing = document.getElementById("readyRing");
     var goliveMeter = document.getElementById("goliveMeter");
     var goliveFraction = document.getElementById("goliveFraction");
     var goliveLabel = document.getElementById("goliveLabel");
@@ -774,7 +796,6 @@
     var newGroup = document.getElementById("newGroup");
     var newSteps = document.getElementById("newSteps");
     var newExpected = document.getElementById("newExpected");
-    var groupSuggestions = document.getElementById("groupSuggestions");
     var addReview = document.getElementById("addReview");
     var statusEl = document.getElementById("status");
     var historyList = document.getElementById("historyList");
@@ -882,39 +903,40 @@
       var total = home && typeof home.total === "number" ? home.total : stories.length;
       var tested = 0;
       var passing = 0;
-      var retest = 0;
+      var failed = 0;
+      var ready = 0;
       var goliveTotal = 0;
       var goliveReady = 0;
       stories.forEach(function(story) {
-        if (story.latestResult === "Pass") {
-          tested += 1;
-          passing += 1;
-        } else if (story.latestResult === "Fail") {
-          tested += 1;
-          retest += 1;
-        }
+        if (story.latestResult) { tested += 1; }
+        if (story.latestResult === "Pass") { passing += 1; }
+        if (story.latestResult === "Fail" && !story.readyToRetest) { failed += 1; }
+        if (story.readyToRetest) { ready += 1; }
         if (story.goLiveRequired) {
           goliveTotal += 1;
           if (story.latestResult === "Pass") { goliveReady += 1; }
         }
       });
-      return { tested: tested, passing: passing, retest: retest, total: total, goliveReady: goliveReady, goliveTotal: goliveTotal };
+      return { tested: tested, passing: passing, failed: failed, ready: ready, total: total, goliveReady: goliveReady, goliveTotal: goliveTotal };
     }
 
     function updateProgress(home) {
       var counts = countLatest(home);
       setRing(testedMeter, testedFraction, counts.tested, counts.total);
       setRing(passingMeter, passingFraction, counts.passing, counts.total);
-      setRing(retestMeter, retestFraction, counts.retest, counts.total);
+      setRing(failedMeter, failedFraction, counts.failed, counts.total);
+      setRing(readyMeter, readyFraction, counts.ready, counts.total);
       setRing(goliveMeter, goliveFraction, counts.goliveReady, counts.goliveTotal);
       if (counts.total === 0) {
         testedLabel.textContent = "No stories are listed yet.";
         passingLabel.textContent = "Latest result is Pass";
-        retestLabel.textContent = "Latest result is Fail";
+        failedLabel.textContent = "Latest result is Fail, not yet marked fixed";
+        readyLabel.textContent = "Marked fixed, waiting for a final run";
       } else {
         testedLabel.textContent = "Stories with a result";
         passingLabel.textContent = "Latest result is Pass";
-        retestLabel.textContent = "Latest result is Fail";
+        failedLabel.textContent = "Latest result is Fail, not yet marked fixed";
+        readyLabel.textContent = "Marked fixed, waiting for a final run";
       }
       if (counts.goliveTotal === 0) {
         goliveLabel.textContent = "No go-live stories are listed yet.";
@@ -929,8 +951,10 @@
 
     function setStatusFilter(id, render) {
       state.filters.status = id;
-      retestRing.className = "ring-card" + (id === "retest" ? " active" : "");
-      retestRing.setAttribute("aria-pressed", id === "retest" ? "true" : "false");
+      failedRing.className = "ring-card" + (id === "failed" ? " active" : "");
+      failedRing.setAttribute("aria-pressed", id === "failed" ? "true" : "false");
+      readyRing.className = "ring-card ready-ring" + (id === "ready" ? " active" : "");
+      readyRing.setAttribute("aria-pressed", id === "ready" ? "true" : "false");
       if (render !== false && state.home) {
         renderStories(state.home);
       }
@@ -1028,8 +1052,8 @@
         list = list.filter(function(story) { return !story.latestResult; });
       } else if (state.filters.status === "passing") {
         list = list.filter(function(story) { return story.latestResult === "Pass"; });
-      } else if (state.filters.status === "retest") {
-        list = list.filter(function(story) { return story.latestResult === "Fail"; });
+      } else if (state.filters.status === "failed") {
+        list = list.filter(function(story) { return story.latestResult === "Fail" && !story.readyToRetest; });
       } else if (state.filters.status === "ready") {
         list = list.filter(function(story) { return !!story.readyToRetest; });
       }
@@ -1073,7 +1097,7 @@
       if (includeReady !== false && story.readyToRetest) {
         var ready = document.createElement("span");
         ready.className = "badge ready";
-        ready.textContent = "Ready to retest";
+        ready.textContent = "Ready for retest";
         target.appendChild(ready);
       }
       if (isNewStory(story)) {
@@ -1168,7 +1192,7 @@
         if (story.readyToRetest) {
           var ready = document.createElement("span");
           ready.className = "badge ready";
-          ready.textContent = "Ready to retest";
+          ready.textContent = "Ready for retest";
           right.appendChild(ready);
         }
         right.appendChild(counts);
@@ -1272,7 +1296,7 @@
           badge.textContent = "Fail";
         } else if (row.result === "Fixed") {
           badge.className = "badge ready";
-          badge.textContent = "Ready to retest";
+          badge.textContent = "Ready for retest";
         } else {
           badge.className = "badge idle";
           badge.textContent = row.result;
@@ -1549,15 +1573,23 @@
       line("Submitted by", state.tester);
     }
 
-    function renderGroupSuggestions() {
-      groupSuggestions.textContent = "";
+    function populateNewGroupOptions() {
+      var current = newGroup.value;
+      newGroup.textContent = "";
+      var placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Select a group";
+      newGroup.appendChild(placeholder);
       knownGroups(state.home).forEach(function(name) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = name;
-        btn.addEventListener("click", function() { newGroup.value = name; });
-        groupSuggestions.appendChild(btn);
+        var opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        newGroup.appendChild(opt);
       });
+      newGroup.value = current;
+      if (newGroup.value !== current) {
+        newGroup.value = "";
+      }
     }
 
     var STOPWORDS = {
@@ -1644,7 +1676,7 @@
       addFormWrap.hidden = false;
       addConfirm.hidden = true;
       addTesterLine.textContent = state.tester ? "Submitting as " + state.tester + "." : "Choose who you are on the stories page.";
-      renderGroupSuggestions();
+      populateNewGroupOptions();
       renderGoLiveButtons();
       renderAddSteps();
     }
@@ -1652,7 +1684,7 @@
     function validateAddStep(step) {
       if (step === 1) {
         if (!String(newTitle.value || "").trim()) { return "Please add a title."; }
-        if (!String(newGroup.value || "").trim()) { return "Please add a group."; }
+        if (!String(newGroup.value || "").trim()) { return "Please select a group."; }
       }
       if (step === 2) {
         if (!String(newSteps.value || "").trim()) { return "Please add the steps to test."; }
@@ -1742,8 +1774,11 @@
       if (state.home) { renderStories(state.home); }
     });
     clearFiltersBtn.addEventListener("click", clearFilters);
-    retestRing.addEventListener("click", function() {
-      setStatusFilter(state.filters.status === "retest" ? "all" : "retest", true);
+    failedRing.addEventListener("click", function() {
+      setStatusFilter(state.filters.status === "failed" ? "all" : "failed", true);
+    });
+    readyRing.addEventListener("click", function() {
+      setStatusFilter(state.filters.status === "ready" ? "all" : "ready", true);
     });
     addStoryBtn.addEventListener("click", function() {
       resetAddForm();
