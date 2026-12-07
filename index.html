@@ -288,6 +288,19 @@
     .badge.golive { color: var(--gold); background: var(--gold-bg); }
     .badge.ready { color: var(--ready); background: var(--ready-bg); }
     .badge.new { color: var(--card); background: var(--navy); border-color: var(--navy); }
+    .badge.wait { color: var(--muted); background: #ece9e2; border-color: var(--soft); }
+    .story-card.waiting {
+      background: #f3f0ea;
+      border-color: var(--soft);
+      color: var(--muted);
+      opacity: 0.7;
+    }
+    .story-card.waiting:hover {
+      background: #f3f0ea;
+      transform: none;
+    }
+    .story-card.waiting .num,
+    .story-card.waiting .story-title { color: var(--muted); }
     .count { color: var(--muted); letter-spacing: 0.04em; text-transform: none; font-size: 12px; }
     .view { animation: rise 0.28s ease; }
     @keyframes rise {
@@ -585,6 +598,7 @@
         <h2 id="detailTitle">Story</h2>
         <p class="requirements" id="detailRequirements"></p>
         <p class="meta" id="detailTester"></p>
+        <p class="meta" id="waitNote" hidden>Laura hasn't released this story for testing yet.</p>
         <div class="btn-row" id="resultButtons">
           <button type="button" data-result="Pass">Pass</button>
           <button type="button" data-result="Fail">Fail</button>
@@ -737,6 +751,7 @@
     var detailTitle = document.getElementById("detailTitle");
     var detailRequirements = document.getElementById("detailRequirements");
     var detailTester = document.getElementById("detailTester");
+    var waitNote = document.getElementById("waitNote");
     var pasteBox = document.getElementById("pasteBox");
     var pasteHint = document.getElementById("pasteHint");
     var preview = document.getElementById("preview");
@@ -983,6 +998,24 @@
       return String(story.title || "").toLowerCase().indexOf(q) !== -1;
     }
 
+    function isWaitingToTest(story) {
+      var status = String(story && story.sheetStatus ? story.sheetStatus : "").trim().toLowerCase();
+      return status.indexOf("wait") === 0;
+    }
+
+    function sortStoriesForList(list) {
+      var indexed = list.map(function(story, i) {
+        return { story: story, i: i };
+      });
+      indexed.sort(function(a, b) {
+        var aw = isWaitingToTest(a.story) ? 1 : 0;
+        var bw = isWaitingToTest(b.story) ? 1 : 0;
+        if (aw !== bw) { return aw - bw; }
+        return a.i - b.i;
+      });
+      return indexed.map(function(item) { return item.story; });
+    }
+
     function filteredStories(home) {
       var list = (home.stories || []).slice();
       if (state.filters.group) {
@@ -1003,7 +1036,7 @@
       if (state.filters.search) {
         list = list.filter(function(story) { return matchesSearch(story, state.filters.search); });
       }
-      return list;
+      return sortStoriesForList(list);
     }
 
     function appendFlags(target, story, includeNum, includeReady) {
@@ -1026,7 +1059,12 @@
         live.textContent = "Go-live";
         target.appendChild(live);
       }
-      if (includeNum && story.sheetStatus && String(story.sheetStatus).toLowerCase() !== "not tested") {
+      if (isWaitingToTest(story)) {
+        var waiting = document.createElement("span");
+        waiting.className = "badge wait";
+        waiting.textContent = "Not ready, wait to test";
+        target.appendChild(waiting);
+      } else if (includeNum && story.sheetStatus && String(story.sheetStatus).toLowerCase() !== "not tested") {
         var tracker = document.createElement("span");
         tracker.className = "chip";
         tracker.textContent = "Story sheet: " + story.sheetStatus;
@@ -1097,7 +1135,7 @@
       list.forEach(function(story) {
         var card = document.createElement("button");
         card.type = "button";
-        card.className = "story-card";
+        card.className = "story-card" + (isWaitingToTest(story) ? " waiting" : "");
         card.addEventListener("click", function() { openStory(story.id); });
 
         var left = document.createElement("div");
@@ -1169,6 +1207,28 @@
       markFixedWrap.hidden = !canMark;
       fixedBox.hidden = !(story && story.readyToRetest);
       if (!canMark) { fixedNote.value = ""; }
+    }
+
+    function syncTestingControls(story) {
+      var locked = isWaitingToTest(story);
+      waitNote.hidden = !locked;
+      document.querySelectorAll("#resultButtons button").forEach(function(btn) {
+        btn.disabled = locked;
+      });
+      if (locked) {
+        state.result = "Pass";
+        failCommentWrap.hidden = true;
+        failCommentHint.hidden = true;
+        markFixedWrap.hidden = true;
+        fixedBox.hidden = true;
+        submitBtn.disabled = true;
+        markFixedBtn.disabled = true;
+        renderResultButtons();
+      } else {
+        submitBtn.disabled = !!state.busy;
+        markFixedBtn.disabled = !!state.busy;
+        syncFixedControls(story);
+      }
     }
 
     function renderHistory(rows) {
@@ -1270,7 +1330,7 @@
       detailTitle.textContent = story.title;
       detailRequirements.textContent = story.requirements || "";
       detailTester.textContent = state.tester ? "Testing as " + state.tester + "." : "Choose who you are on the stories page.";
-      syncFixedControls(story);
+      syncTestingControls(story);
     }
 
     function clearScreenshot() {
@@ -1323,6 +1383,7 @@
     function submitResult() {
       if (state.busy) { return; }
       if (!state.story) { setStatus("Choose a story first.", "error"); return; }
+      if (isWaitingToTest(state.story)) { setStatus("Laura hasn't released this story for testing yet.", "error"); return; }
       if (!state.tester) { setStatus("Choose who you are first.", "error"); return; }
       if (state.result === "Fail" && !String(failComment.value || "").trim()) {
         failCommentHint.hidden = false;
@@ -1345,7 +1406,6 @@
       scriptRun()
         .withSuccessHandler(function(data) {
           state.busy = false;
-          submitBtn.disabled = false;
           if (data.home) {
             state.home = data.home;
             updateProgress(data.home);
@@ -1355,13 +1415,15 @@
             fillDetail(data.history.story);
             state.history = data.history.rows || [];
             renderHistory(state.history);
+          } else {
+            syncTestingControls(state.story);
           }
           if (state.result === "Pass") { clearFailComment(); }
           setStatus("Saved. Thank you.", "ok");
         })
         .withFailureHandler(function(err) {
           state.busy = false;
-          submitBtn.disabled = false;
+          syncTestingControls(state.story);
           setStatus((err && err.message) || "Could not save that result.", "error");
         })
         .submit(payload);
@@ -1370,6 +1432,7 @@
     function submitFixed() {
       if (state.busy) { return; }
       if (!state.story) { setStatus("Choose a story first.", "error"); return; }
+      if (isWaitingToTest(state.story)) { setStatus("Laura hasn't released this story for testing yet.", "error"); return; }
       if (!state.tester) { setStatus("Choose who you are first.", "error"); return; }
       state.busy = true;
       markFixedBtn.disabled = true;
@@ -1377,7 +1440,6 @@
       scriptRun()
         .withSuccessHandler(function(data) {
           state.busy = false;
-          markFixedBtn.disabled = false;
           fixedNote.value = "";
           if (data.home) {
             state.home = data.home;
@@ -1388,12 +1450,14 @@
             fillDetail(data.history.story);
             state.history = data.history.rows || [];
             renderHistory(state.history);
+          } else {
+            syncTestingControls(state.story);
           }
           setStatus("Marked ready to retest.", "ok");
         })
         .withFailureHandler(function(err) {
           state.busy = false;
-          markFixedBtn.disabled = false;
+          syncTestingControls(state.story);
           setStatus((err && err.message) || "Could not mark this story ready to retest.", "error");
         })
         .markFixed({
@@ -1653,6 +1717,7 @@
 
     document.querySelectorAll("#resultButtons button").forEach(function(btn) {
       btn.addEventListener("click", function() {
+        if (isWaitingToTest(state.story) || btn.disabled) { return; }
         state.result = btn.getAttribute("data-result");
         renderResultButtons();
       });
