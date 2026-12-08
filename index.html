@@ -671,7 +671,7 @@
           <button type="button" data-result="Fail">Fail</button>
           <button type="button" data-result="Note">Add a note</button>
         </div>
-        <p class="meta" id="noteOnlyHint" hidden>Adds your optional note below to this story. It doesn't mark the story Pass or Fail. To get here, click "Add a note", or click the selected Pass or Fail again to clear it.</p>
+        <p class="meta" id="noteOnlyHint" hidden>Nothing is selected yet. Choose Pass or Fail, or just type an optional note below and press Submit to add it without a Pass or Fail. "Add a note" does the same. Tap a selected option again to clear it.</p>
         <div id="failCommentWrap" hidden>
           <label class="comment-label" for="failComment">Why did it fail?</label>
           <textarea id="failComment" rows="4" maxlength="2000" placeholder="A short note on what went wrong"></textarea>
@@ -1491,7 +1491,8 @@
         .withSuccessHandler(function(data) {
           fillDetail(data.story);
           state.history = data.rows || [];
-          state.result = "Pass";
+          // Nothing is preselected: Pass used to be, and people forgot to un-tap it.
+          state.result = "";
           userNote.value = "";
           clearFailComment();
           clearScreenshot();
@@ -1555,7 +1556,7 @@
       // Note only: "Add a note" chosen, or nothing chosen but an optional note typed.
       var noteOnly = state.result === "Note" || !state.result;
       if (!state.result && !optionalNote) {
-        setStatus("Choose Pass or Fail, or type an optional note to add.", "error");
+        setStatus("Nothing is selected. Choose Pass or Fail, or type an optional note to add.", "error");
         return;
       }
       if (noteOnly && !optionalNote) {
