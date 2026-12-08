@@ -327,6 +327,25 @@
       to { opacity: 1; transform: none; }
     }
     .requirements { margin: 0 0 14px; font-size: 18px; white-space: pre-wrap; }
+    .testing-notes {
+      margin: 0 0 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--tan);
+      border-left: 4px solid var(--accent);
+      background: #f6f1e6;
+    }
+    .testing-notes .testing-notes-label {
+      margin: 0 0 6px;
+      color: var(--accent);
+      font-size: 12px;
+    }
+    .testing-notes .testing-notes-text {
+      margin: 0;
+      font-size: 16px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .chip.notes-marker { border-style: dashed; color: var(--muted); background: transparent; }
     .meta { margin: 0 0 14px; color: var(--muted); }
     .paste-box {
       border: 1px dashed var(--navy);
@@ -626,6 +645,10 @@
         <div class="story-flags" id="detailFlags"></div>
         <h2 id="detailTitle">Story</h2>
         <p class="requirements" id="detailRequirements"></p>
+        <div class="testing-notes" id="detailNotes" hidden>
+          <p class="kicker testing-notes-label">Testing notes</p>
+          <p class="testing-notes-text" id="detailNotesText"></p>
+        </div>
         <p class="meta" id="detailTester"></p>
         <p class="meta" id="waitNote" hidden>Laura hasn't released this story for testing yet.</p>
         <div class="btn-row" id="resultButtons">
@@ -781,6 +804,8 @@
     var detailFlags = document.getElementById("detailFlags");
     var detailTitle = document.getElementById("detailTitle");
     var detailRequirements = document.getElementById("detailRequirements");
+    var detailNotes = document.getElementById("detailNotes");
+    var detailNotesText = document.getElementById("detailNotesText");
     var detailTester = document.getElementById("detailTester");
     var waitNote = document.getElementById("waitNote");
     var pasteBox = document.getElementById("pasteBox");
@@ -1182,6 +1207,12 @@
         var title = document.createElement("p");
         title.className = "story-title";
         title.textContent = story.title;
+        if (storyNotes(story)) {
+          var notesMark = document.createElement("span");
+          notesMark.className = "chip notes-marker";
+          notesMark.textContent = "Has notes";
+          flags.appendChild(notesMark);
+        }
         left.appendChild(flags);
         left.appendChild(title);
 
@@ -1368,11 +1399,24 @@
       syncPageBack();
     }
 
+    // Notes come from the sheet's "Flag / Notes" column. Backends before the notes update
+    // send no "notes" field, which counts as empty.
+    function storyNotes(story) {
+      return String(story && story.notes != null ? story.notes : "").replace(/\r\n?/g, "\n").trim();
+    }
+
+    function renderTestingNotes(story) {
+      var notes = storyNotes(story);
+      detailNotesText.textContent = notes;
+      detailNotes.hidden = !notes;
+    }
+
     function fillDetail(story) {
       state.story = story;
       appendFlags(detailFlags, story, true);
       detailTitle.textContent = story.title;
       detailRequirements.textContent = story.requirements || "";
+      renderTestingNotes(story);
       detailTester.textContent = state.tester ? "Testing as " + state.tester + "." : "Choose who you are on the stories page.";
       syncTestingControls(story);
     }
