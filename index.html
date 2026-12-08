@@ -345,6 +345,8 @@
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
+    .testing-notes.user-notes { border-left-color: var(--navy); }
+    .testing-notes.user-notes .testing-notes-label { color: var(--navy); }
     .chip.results-marker { border-style: dashed; color: var(--muted); background: transparent; }
     .chip.review-marker { border-color: var(--gold); color: var(--gold); background: var(--gold-bg); }
     .review-flag {
@@ -383,7 +385,7 @@
       font-size: 18px;
     }
     .field-label:first-child { margin-top: 0; }
-    .text-input, .select-input, textarea.form-input, #failComment, #fixedNote, #storySearch {
+    .text-input, .select-input, textarea.form-input, #failComment, #userNote, #storySearch {
       display: block;
       width: 100%;
       padding: 10px 12px;
@@ -395,11 +397,11 @@
       line-height: 1.45;
       border-radius: 0;
     }
-    textarea.form-input, #failComment, #fixedNote {
+    textarea.form-input, #failComment, #userNote {
       min-height: 96px;
       resize: vertical;
     }
-    .text-input:focus, .select-input:focus, textarea.form-input:focus, #failComment:focus, #fixedNote:focus, #storySearch:focus {
+    .text-input:focus, .select-input:focus, textarea.form-input:focus, #failComment:focus, #userNote:focus, #storySearch:focus {
       outline: 2px solid var(--accent);
       outline-offset: 1px;
     }
@@ -657,13 +659,19 @@
           <p class="kicker testing-notes-label">Results</p>
           <p class="testing-notes-text" id="detailResultsText"></p>
         </div>
+        <div class="testing-notes user-notes" id="detailUserNotes" hidden>
+          <p class="kicker testing-notes-label">User notes</p>
+          <p class="testing-notes-text" id="detailUserNotesText"></p>
+        </div>
         <p class="review-flag" id="detailReview" hidden><span class="chip review-marker">Needs review</span><span id="detailReviewText"></span></p>
         <p class="meta" id="detailTester"></p>
         <p class="meta" id="waitNote" hidden>Laura hasn't released this story for testing yet.</p>
         <div class="btn-row" id="resultButtons">
           <button type="button" data-result="Pass">Pass</button>
           <button type="button" data-result="Fail">Fail</button>
+          <button type="button" data-result="Note">Add a note</button>
         </div>
+        <p class="meta" id="noteOnlyHint" hidden>Adds your optional note below to this story. It doesn't mark the story Pass or Fail. To get here, click "Add a note", or click the selected Pass or Fail again to clear it.</p>
         <div id="failCommentWrap" hidden>
           <label class="comment-label" for="failComment">Why did it fail?</label>
           <textarea id="failComment" rows="4" maxlength="2000" placeholder="A short note on what went wrong"></textarea>
@@ -672,9 +680,11 @@
         <div id="fixedBox" class="fixed-box" hidden>
           <p>This story is still a Fail, and it has been marked ready to retest.</p>
         </div>
+        <div id="userNoteWrap">
+          <label class="comment-label" for="userNote">Optional note</label>
+          <textarea id="userNote" rows="3" maxlength="2000" placeholder="Anything else to note about this story (saved in the story sheet's User notes column)"></textarea>
+        </div>
         <div id="markFixedWrap" hidden>
-          <label class="comment-label" for="fixedNote">Optional note</label>
-          <textarea id="fixedNote" rows="3" maxlength="2000" placeholder="What was fixed, if you want to leave a note"></textarea>
           <div class="btn-row" style="margin-top:10px;">
             <button type="button" id="markFixedBtn">Mark fixed, ready to retest</button>
           </div>
@@ -772,7 +782,7 @@
     var state = {
       tester: "",
       story: null,
-      result: "Pass",
+      result: "",
       imageDataUrl: "",
       busy: false,
       home: null,
@@ -815,6 +825,8 @@
     var detailRequirements = document.getElementById("detailRequirements");
     var detailResults = document.getElementById("detailResults");
     var detailResultsText = document.getElementById("detailResultsText");
+    var detailUserNotes = document.getElementById("detailUserNotes");
+    var detailUserNotesText = document.getElementById("detailUserNotesText");
     var detailReview = document.getElementById("detailReview");
     var detailReviewText = document.getElementById("detailReviewText");
     var detailTester = document.getElementById("detailTester");
@@ -849,7 +861,8 @@
     var failCommentHint = document.getElementById("failCommentHint");
     var markFixedWrap = document.getElementById("markFixedWrap");
     var markFixedBtn = document.getElementById("markFixedBtn");
-    var fixedNote = document.getElementById("fixedNote");
+    var userNote = document.getElementById("userNote");
+    var noteOnlyHint = document.getElementById("noteOnlyHint");
     var fixedBox = document.getElementById("fixedBox");
 
     function getPw() {
@@ -910,7 +923,8 @@
         getStoryHistory: function(storyId) { read("getStoryHistory", { storyNumber: storyId }); },
         submit: function(payload) { write("submit", payload); },
         markFixed: function(payload) { write("markFixed", payload); },
-        addStory: function(payload) { write("addStory", payload); }
+        addStory: function(payload) { write("addStory", payload); },
+        addNote: function(payload) { write("addNote", payload); }
       };
     }
 
@@ -1272,6 +1286,7 @@
 
     function syncFailCommentBox() {
       var isFail = state.result === "Fail";
+      noteOnlyHint.hidden = !!state.result && state.result !== "Note";
       failCommentWrap.hidden = !isFail;
       if (!isFail) {
         failComment.value = "";
@@ -1291,7 +1306,6 @@
       var canMark = !!(story && story.latestResult === "Fail" && !story.readyToRetest);
       markFixedWrap.hidden = !canMark;
       fixedBox.hidden = !(story && story.readyToRetest);
-      if (!canMark) { fixedNote.value = ""; }
     }
 
     function syncTestingControls(story) {
@@ -1300,8 +1314,9 @@
       document.querySelectorAll("#resultButtons button").forEach(function(btn) {
         btn.disabled = locked;
       });
+      userNote.disabled = locked;
       if (locked) {
-        state.result = "Pass";
+        state.result = "";
         failCommentWrap.hidden = true;
         failCommentHint.hidden = true;
         markFixedWrap.hidden = true;
@@ -1358,6 +1373,9 @@
         } else if (row.result === "Fixed") {
           badge.className = "badge ready";
           badge.textContent = "Ready for retest";
+        } else if (row.result === "Note") {
+          badge.className = "badge idle";
+          badge.textContent = "Note";
         } else {
           badge.className = "badge idle";
           badge.textContent = row.result;
@@ -1379,7 +1397,7 @@
           note.textContent = row.comment;
           meta.appendChild(note);
         }
-        if (row.result === "Fixed" && row.comment) {
+        if ((row.result === "Fixed" || row.result === "Note") && row.comment) {
           var fixed = document.createElement("p");
           fixed.className = "fixed-note";
           fixed.textContent = row.comment;
@@ -1431,7 +1449,14 @@
       return cleanSheetText(story && story.notes);
     }
 
+    function storyUserNotes(story) {
+      return cleanSheetText(story && story.userNotes);
+    }
+
     function renderTestingNotes(story) {
+      var userNotes = storyUserNotes(story);
+      detailUserNotesText.textContent = userNotes;
+      detailUserNotes.hidden = !userNotes;
       var result = storyResult(story);
       detailResultsText.textContent = result;
       detailResults.hidden = !result;
@@ -1467,6 +1492,7 @@
           fillDetail(data.story);
           state.history = data.rows || [];
           state.result = "Pass";
+          userNote.value = "";
           clearFailComment();
           clearScreenshot();
           renderResultButtons();
@@ -1497,12 +1523,47 @@
         .getHomeData();
     }
 
+    function noteUnsupportedMessage(err) {
+      var msg = (err && err.message) || "";
+      if (!msg || msg === "Unknown action." || msg === "http" || msg === "json") {
+        return "Adding a note isn't available on the testing site yet. Your note is still in the box; please try again later.";
+      }
+      return msg;
+    }
+
+    function applySaved(data) {
+      if (data.home) {
+        state.home = data.home;
+        updateProgress(data.home);
+        renderStories(data.home);
+      }
+      if (data.history) {
+        fillDetail(data.history.story);
+        state.history = data.history.rows || [];
+        renderHistory(state.history);
+      } else {
+        syncTestingControls(state.story);
+      }
+    }
+
     function submitResult() {
       if (state.busy) { return; }
       if (!state.story) { setStatus("Choose a story first.", "error"); return; }
       if (isWaitingToTest(state.story)) { setStatus("Laura hasn't released this story for testing yet.", "error"); return; }
       if (!state.tester) { setStatus("Choose who you are first.", "error"); return; }
-      if (state.result === "Fail" && !String(failComment.value || "").trim()) {
+      var optionalNote = String(userNote.value || "").trim();
+      // Note only: "Add a note" chosen, or nothing chosen but an optional note typed.
+      var noteOnly = state.result === "Note" || !state.result;
+      if (!state.result && !optionalNote) {
+        setStatus("Choose Pass or Fail, or type an optional note to add.", "error");
+        return;
+      }
+      if (noteOnly && !optionalNote) {
+        setStatus("Please type a note first.", "error");
+        userNote.focus();
+        return;
+      }
+      if (!noteOnly && state.result === "Fail" && !String(failComment.value || "").trim()) {
         failCommentHint.hidden = false;
         failComment.focus();
         return;
@@ -1511,6 +1572,30 @@
       state.busy = true;
       submitBtn.disabled = true;
       setStatus("Submitting...", "");
+      if (noteOnly) {
+        scriptRun()
+          .withSuccessHandler(function(data) {
+            state.busy = false;
+            userNote.value = "";
+            state.result = "";
+            clearScreenshot();
+            applySaved(data);
+            renderResultButtons();
+            setStatus("Note saved. Thank you.", "ok");
+          })
+          .withFailureHandler(function(err) {
+            state.busy = false;
+            syncTestingControls(state.story);
+            setStatus(noteUnsupportedMessage(err), "error");
+          })
+          .addNote({
+            tester: state.tester,
+            story: state.story.id,
+            userNote: optionalNote,
+            imageBase64: state.imageDataUrl || ""
+          });
+        return;
+      }
       var payload = {
         tester: state.tester,
         story: state.story.id,
@@ -1520,22 +1605,15 @@
       if (state.result === "Fail") {
         payload.comment = String(failComment.value || "").trim();
       }
+      if (optionalNote) {
+        payload.userNote = optionalNote;
+      }
       scriptRun()
         .withSuccessHandler(function(data) {
           state.busy = false;
-          if (data.home) {
-            state.home = data.home;
-            updateProgress(data.home);
-            renderStories(data.home);
-          }
-          if (data.history) {
-            fillDetail(data.history.story);
-            state.history = data.history.rows || [];
-            renderHistory(state.history);
-          } else {
-            syncTestingControls(state.story);
-          }
-          if (state.result === "Pass") { clearFailComment(); }
+          applySaved(data);
+          userNote.value = "";
+          clearFailComment();
           setStatus("Saved. Thank you.", "ok");
         })
         .withFailureHandler(function(err) {
@@ -1557,7 +1635,7 @@
       scriptRun()
         .withSuccessHandler(function(data) {
           state.busy = false;
-          fixedNote.value = "";
+          userNote.value = "";
           if (data.home) {
             state.home = data.home;
             updateProgress(data.home);
@@ -1580,7 +1658,7 @@
         .markFixed({
           tester: state.tester,
           story: state.story.id,
-          comment: String(fixedNote.value || "").trim()
+          comment: String(userNote.value || "").trim()
         });
     }
 
@@ -1843,7 +1921,9 @@
     document.querySelectorAll("#resultButtons button").forEach(function(btn) {
       btn.addEventListener("click", function() {
         if (isWaitingToTest(state.story) || btn.disabled) { return; }
-        state.result = btn.getAttribute("data-result");
+        var picked = btn.getAttribute("data-result");
+        // Clicking the selected button again clears it, so a note can be added without Pass or Fail.
+        state.result = (state.result === picked) ? "" : picked;
         renderResultButtons();
       });
     });
