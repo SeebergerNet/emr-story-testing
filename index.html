@@ -345,7 +345,15 @@
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
-    .chip.notes-marker { border-style: dashed; color: var(--muted); background: transparent; }
+    .chip.results-marker { border-style: dashed; color: var(--muted); background: transparent; }
+    .chip.review-marker { border-color: var(--gold); color: var(--gold); background: var(--gold-bg); }
+    .review-flag {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    .review-flag .chip { margin-right: 6px; }
     .meta { margin: 0 0 14px; color: var(--muted); }
     .paste-box {
       border: 1px dashed var(--navy);
@@ -645,10 +653,11 @@
         <div class="story-flags" id="detailFlags"></div>
         <h2 id="detailTitle">Story</h2>
         <p class="requirements" id="detailRequirements"></p>
-        <div class="testing-notes" id="detailNotes" hidden>
-          <p class="kicker testing-notes-label">Testing notes</p>
-          <p class="testing-notes-text" id="detailNotesText"></p>
+        <div class="testing-notes" id="detailResults" hidden>
+          <p class="kicker testing-notes-label">Results</p>
+          <p class="testing-notes-text" id="detailResultsText"></p>
         </div>
+        <p class="review-flag" id="detailReview" hidden><span class="chip review-marker">Needs review</span><span id="detailReviewText"></span></p>
         <p class="meta" id="detailTester"></p>
         <p class="meta" id="waitNote" hidden>Laura hasn't released this story for testing yet.</p>
         <div class="btn-row" id="resultButtons">
@@ -804,8 +813,10 @@
     var detailFlags = document.getElementById("detailFlags");
     var detailTitle = document.getElementById("detailTitle");
     var detailRequirements = document.getElementById("detailRequirements");
-    var detailNotes = document.getElementById("detailNotes");
-    var detailNotesText = document.getElementById("detailNotesText");
+    var detailResults = document.getElementById("detailResults");
+    var detailResultsText = document.getElementById("detailResultsText");
+    var detailReview = document.getElementById("detailReview");
+    var detailReviewText = document.getElementById("detailReviewText");
     var detailTester = document.getElementById("detailTester");
     var waitNote = document.getElementById("waitNote");
     var pasteBox = document.getElementById("pasteBox");
@@ -1207,11 +1218,17 @@
         var title = document.createElement("p");
         title.className = "story-title";
         title.textContent = story.title;
+        if (storyResult(story)) {
+          var resultsMark = document.createElement("span");
+          resultsMark.className = "chip results-marker";
+          resultsMark.textContent = "Results";
+          flags.appendChild(resultsMark);
+        }
         if (storyNotes(story)) {
-          var notesMark = document.createElement("span");
-          notesMark.className = "chip notes-marker";
-          notesMark.textContent = "Has notes";
-          flags.appendChild(notesMark);
+          var reviewMark = document.createElement("span");
+          reviewMark.className = "chip review-marker";
+          reviewMark.textContent = "Review";
+          flags.appendChild(reviewMark);
         }
         left.appendChild(flags);
         left.appendChild(title);
@@ -1399,16 +1416,28 @@
       syncPageBack();
     }
 
-    // Notes come from the sheet's "Flag / Notes" column. Backends before the notes update
-    // send no "notes" field, which counts as empty.
+    // Results come from the sheet's "Result" column and the short review flag from "Flag / Notes".
+    // Backends before the results update send no "result" field (and older ones no "notes" field);
+    // a missing field counts as empty. Sheet text is only ever set with textContent.
+    function cleanSheetText(value) {
+      return String(value != null ? value : "").replace(/\r\n?/g, "\n").trim();
+    }
+
+    function storyResult(story) {
+      return cleanSheetText(story && story.result);
+    }
+
     function storyNotes(story) {
-      return String(story && story.notes != null ? story.notes : "").replace(/\r\n?/g, "\n").trim();
+      return cleanSheetText(story && story.notes);
     }
 
     function renderTestingNotes(story) {
-      var notes = storyNotes(story);
-      detailNotesText.textContent = notes;
-      detailNotes.hidden = !notes;
+      var result = storyResult(story);
+      detailResultsText.textContent = result;
+      detailResults.hidden = !result;
+      var review = storyNotes(story);
+      detailReviewText.textContent = review;
+      detailReview.hidden = !review;
     }
 
     function fillDetail(story) {
