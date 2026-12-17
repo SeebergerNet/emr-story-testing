@@ -429,6 +429,12 @@
     .status.error { color: var(--fail); }
     .status.ok { color: var(--pass); }
     .history { display: grid; gap: 8px; }
+    .badge.signed { background: #1f6b3a; color: #fff; }
+    .badge.revision { background: #9a5b00; color: #fff; }
+    .review-panel { margin-top: 18px; padding: 14px; border: 1px solid #c9bfa8; background: #fbf8f1; }
+    .review-panel h3 { margin: 0 0 8px; font-size: 18px; }
+    .review-status { margin: 0 0 10px; }
+    .send-andrew { margin-top: 12px; }
     .history-item {
       display: grid;
       grid-template-columns: 96px 1fr;
@@ -617,6 +623,14 @@
         <h2>Tester</h2>
         <div class="btn-row" id="testerButtons"></div>
       </section>
+      <section class="panel send-andrew" id="sendAndrewPanel" hidden>
+        <h2>Laura's review for Andrew</h2>
+        <p class="meta" id="sendAndrewNote"></p>
+        <div class="btn-row">
+          <button type="button" id="sendAndrewBtn">Send to Andrew</button>
+        </div>
+        <p class="meta">Sends Andrew one email listing the stories you signed off and the ones that need revision, with your feedback. Each review also shows on its story below.</p>
+      </section>
       <section>
         <div class="stories-head">
           <h2>Stories</h2>
@@ -705,6 +719,19 @@
         </div>
       </section>
       <section>
+        <div class="review-panel" id="reviewPanel">
+          <h3>Laura's review (second approval)</h3>
+          <p class="review-status" id="reviewStatus"></p>
+          <div id="reviewControls" hidden>
+            <label class="comment-label" for="reviewFeedback">Feedback for Andrew (required for "Needs revision")</label>
+            <textarea id="reviewFeedback" class="form-input" rows="3" maxlength="2000" placeholder="What is good, or what needs to change"></textarea>
+            <div class="btn-row" style="margin-top:10px;">
+              <button type="button" id="signOffBtn">Sign off</button>
+              <button type="button" id="needsRevisionBtn">Needs revision</button>
+            </div>
+          </div>
+          <p class="meta" id="reviewHint" hidden>To sign off or ask for a revision, choose Laura as the tester on the stories page.</p>
+        </div>
         <h2>Result history</h2>
         <div class="history" id="historyList"></div>
       </section>
@@ -769,7 +796,7 @@
     var API_URL = "https://script.google.com/macros/s/AKfycbz3l5X-SGtZMiZ1XWSGVZObYfomiVurY8G5lekXfIRFjTDK8VhtldbOseueyfHZJbeG/exec";
 
     var TESTER_KEY = "emdStoryTesting.tester";
-    var TESTERS = ["Laura", "Fobi", "Zareth", "Hannah", "Rob", "Leslie"];
+    var TESTERS = ["Laura", "Fobi", "Zareth", "Hannah", "Andrew and team", "Leslie"];
     var PW_KEY = "emdStoryTesting.pw";
     var RING = 2 * Math.PI * 44;
     var STATUS_FILTERS = [
@@ -861,6 +888,89 @@
     var failCommentHint = document.getElementById("failCommentHint");
     var markFixedWrap = document.getElementById("markFixedWrap");
     var markFixedBtn = document.getElementById("markFixedBtn");
+    var reviewStatus = document.getElementById("reviewStatus");
+    var reviewControls = document.getElementById("reviewControls");
+    var reviewFeedback = document.getElementById("reviewFeedback");
+    var reviewHint = document.getElementById("reviewHint");
+    var signOffBtn = document.getElementById("signOffBtn");
+    var needsRevisionBtn = document.getElementById("needsRevisionBtn");
+    var sendAndrewPanel = document.getElementById("sendAndrewPanel");
+    var sendAndrewNote = document.getElementById("sendAndrewNote");
+    var sendAndrewBtn = document.getElementById("sendAndrewBtn");
+
+    function reviewLabel(rv) {
+      if (!rv || !rv.decision) { return "Not reviewed by Laura yet"; }
+      var s = (rv.decision === "Approved" ? "Signed off by " : "Needs revision, marked by ") + rv.reviewer + (rv.time ? " \u00b7 " + rv.time : "");
+      s += rv.sentToAndrew ? " \u00b7 sent to Andrew" : " \u00b7 not yet sent to Andrew";
+      if (rv.changedSince) { s += " \u00b7 changed by someone else since this review"; }
+      return s;
+    }
+
+    function renderReview(story) {
+      var rv = story && story.review;
+      reviewStatus.textContent = reviewLabel(rv) + (rv && rv.feedback ? "\nFeedback: " + rv.feedback : "");
+      reviewStatus.style.whiteSpace = "pre-line";
+      var isLaura = state.tester === "Laura";
+      reviewControls.hidden = !isLaura;
+      reviewHint.hidden = isLaura;
+      signOffBtn.disabled = !!state.busy;
+      needsRevisionBtn.disabled = !!state.busy;
+    }
+
+    function renderSendAndrew(home) {
+      var show = state.tester === "Laura";
+      sendAndrewPanel.hidden = !show;
+      if (!show) { return; }
+      var n = home && typeof home.pendingForAndrew === "number" ? home.pendingForAndrew : null;
+      sendAndrewNote.textContent = n === null ? "" : (n === 0 ? "No new sign-offs or revision requests to send." : n + (n === 1 ? " review" : " reviews") + " not yet sent to Andrew.");
+      sendAndrewBtn.disabled = !!state.busy || n === 0;
+    }
+
+    function submitReview(decision) {
+      if (state.busy || !state.story) { return; }
+      if (state.tester !== "Laura") { setStatus("Only Laura can sign off or ask for a revision.", "error"); return; }
+      var fb = String(reviewFeedback.value || "").trim();
+      if (decision === "Revision" && !fb) { setStatus("Please say what needs to change.", "error"); reviewFeedback.focus(); return; }
+      state.busy = true;
+      signOffBtn.disabled = true;
+      needsRevisionBtn.disabled = true;
+      setStatus("Saving review...", "");
+      scriptRun()
+        .withSuccessHandler(function(data) {
+          state.busy = false;
+          reviewFeedback.value = "";
+          applySaved(data);
+          renderSendAndrew(state.home);
+          setStatus(decision === "Approved" ? "Signed off. Thank you." : "Marked needs revision. Thank you.", "ok");
+        })
+        .withFailureHandler(function(err) {
+          state.busy = false;
+          renderReview(state.story);
+          setStatus((err && err.message) || "Could not save the review.", "error");
+        })
+        .reviewStory({ tester: state.tester, story: state.story.id, decision: decision, feedback: fb });
+    }
+
+    function sendToAndrew() {
+      if (state.busy || state.tester !== "Laura") { return; }
+      if (!window.confirm("Send Andrew one email with your sign-offs and revision requests that haven't been sent yet?")) { return; }
+      state.busy = true;
+      sendAndrewBtn.disabled = true;
+      setStatus("Sending to Andrew...", "");
+      scriptRun()
+        .withSuccessHandler(function(data) {
+          state.busy = false;
+          if (data.home) { state.home = data.home; updateProgress(data.home); renderStories(data.home); }
+          renderSendAndrew(state.home);
+          setStatus(data.sent ? "Sent to Andrew: " + data.sent + (data.sent === 1 ? " review." : " reviews.") : "Nothing new to send.", "ok");
+        })
+        .withFailureHandler(function(err) {
+          state.busy = false;
+          renderSendAndrew(state.home);
+          setStatus((err && err.message) || "Could not send to Andrew.", "error");
+        })
+        .sendToAndrew({ tester: state.tester });
+    }
     var userNote = document.getElementById("userNote");
     var noteOnlyHint = document.getElementById("noteOnlyHint");
     var fixedBox = document.getElementById("fixedBox");
@@ -924,7 +1034,9 @@
         submit: function(payload) { write("submit", payload); },
         markFixed: function(payload) { write("markFixed", payload); },
         addStory: function(payload) { write("addStory", payload); },
-        addNote: function(payload) { write("addNote", payload); }
+        addNote: function(payload) { write("addNote", payload); },
+        reviewStory: function(payload) { write("reviewStory", payload); },
+        sendToAndrew: function(payload) { write("sendToAndrew", payload); }
       };
     }
 
@@ -1192,6 +1304,7 @@
           state.tester = name;
           storeTester();
           renderTesters();
+          renderSendAndrew(state.home);
           if (!detailView.hidden) {
             detailTester.textContent = state.tester ? "Testing as " + state.tester + "." : "Choose who you are on the stories page.";
           }
@@ -1271,6 +1384,17 @@
           right.appendChild(ready);
         }
         right.appendChild(counts);
+        if (story.review && story.review.decision === "Approved") {
+          var so = document.createElement("span");
+          so.className = "badge signed";
+          so.textContent = "Signed off";
+          right.appendChild(so);
+        } else if (story.review && story.review.decision === "Revision") {
+          var nr = document.createElement("span");
+          nr.className = "badge revision";
+          nr.textContent = "Needs revision";
+          right.appendChild(nr);
+        }
         card.appendChild(left);
         card.appendChild(right);
         storyList.appendChild(card);
@@ -1376,6 +1500,12 @@
         } else if (row.result === "Note") {
           badge.className = "badge idle";
           badge.textContent = "Note";
+        } else if (row.result === "Approved") {
+          badge.className = "badge signed";
+          badge.textContent = "Signed off";
+        } else if (row.result === "Revision") {
+          badge.className = "badge revision";
+          badge.textContent = "Needs revision";
         } else {
           badge.className = "badge idle";
           badge.textContent = row.result;
@@ -1397,7 +1527,7 @@
           note.textContent = row.comment;
           meta.appendChild(note);
         }
-        if ((row.result === "Fixed" || row.result === "Note") && row.comment) {
+        if ((row.result === "Fixed" || row.result === "Note" || row.result === "Approved" || row.result === "Revision") && row.comment) {
           var fixed = document.createElement("p");
           fixed.className = "fixed-note";
           fixed.textContent = row.comment;
@@ -1472,6 +1602,7 @@
       detailRequirements.textContent = story.requirements || "";
       renderTestingNotes(story);
       detailTester.textContent = state.tester ? "Testing as " + state.tester + "." : "Choose who you are on the stories page.";
+      renderReview(story);
       syncTestingControls(story);
     }
 
@@ -1514,6 +1645,7 @@
           updateProgress(home);
           renderTesters();
           renderStories(home);
+          renderSendAndrew(home);
           showApp();
         })
         .withFailureHandler(function(err) {
@@ -1537,6 +1669,7 @@
         state.home = data.home;
         updateProgress(data.home);
         renderStories(data.home);
+        renderSendAndrew(home);
       }
       if (data.history) {
         fillDetail(data.history.story);
@@ -1641,6 +1774,7 @@
             state.home = data.home;
             updateProgress(data.home);
             renderStories(data.home);
+            renderSendAndrew(home);
           }
           if (data.history) {
             fillDetail(data.history.story);
@@ -1899,6 +2033,7 @@
             state.home = data.home;
             updateProgress(data.home);
             renderStories(data.home);
+            renderSendAndrew(home);
           }
           addConfirmText.textContent = "Story #" + data.id + " is live. Laura has been notified and may edit it.";
           setStatus("", "");
@@ -1973,6 +2108,9 @@
     addNextBtn.addEventListener("click", goAddNext);
     newTitle.addEventListener("input", scheduleSimilarStories);
     markFixedBtn.addEventListener("click", submitFixed);
+    signOffBtn.addEventListener("click", function() { submitReview("Approved"); });
+    needsRevisionBtn.addEventListener("click", function() { submitReview("Revision"); });
+    sendAndrewBtn.addEventListener("click", sendToAndrew);
     pageBackBtn.addEventListener("click", function() {
       showHome();
       setStatus("", "");
